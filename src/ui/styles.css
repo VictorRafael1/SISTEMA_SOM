@@ -101,9 +101,6 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .luz.vermelha { --l: #ff3b30; }
 .luz.azul { --l: #2ea8ff; }
 .geral { flex: 1.7; display: flex; flex-direction: column; gap: 8px; min-width: 76px; }
-.aux { display: flex; justify-content: space-around; padding-top: 6px; }
-.aux label { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-.aux .knob { width: 32px; height: 32px; }
 .saida { flex: 1; display: flex; gap: 2px; justify-content: space-between; background: #d9dce1; color: #111; border-radius: 6px; padding: 6px 3px; }
 .saida > div:first-child { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .saida small { opacity: 1; white-space: pre; }
@@ -136,7 +133,7 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .canal .knob.aceso:nth-of-type(4) { --luz: #8f27ff; --fase: 90; }
 .canal .knob.aceso:nth-of-type(5) { --luz: #6a3cff; --fase: 120; }
 .canal .knob.aceso { --k: 1; }
-.canal .knob:last-of-type, .aux .knob { --luz: #1e8cff; --k: .75; --fase: 180; }
+.canal .knob:last-of-type { --luz: #1e8cff; --k: .75; --fase: 180; }
 .mesa[data-luz=tema] .knob { --luz: var(--cor); }
 .mesa[data-luz=arcoiris] .knob { --luz: hsl(calc(var(--giro) + var(--fase)) 100% 58%); }
 .mesa:not([data-luz=apagada]) .knob i { background: radial-gradient(ellipse 45% 22% at 50% 80%, color-mix(in srgb, #fff calc(var(--k) * 90%), var(--luz)), #0000 100%), radial-gradient(circle, var(--luz) 45%, color-mix(in srgb, var(--luz) 45%, #000) 100%); box-shadow: 0 0 calc(var(--k) * 12px) calc(var(--k) * 2px) color-mix(in srgb, var(--luz) calc(var(--k) * 90%), transparent); filter: brightness(calc(.55 + var(--k) * .6)); }
@@ -153,9 +150,9 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .mesa.branca .saida { background: #fff; border: 1px solid #0003; }
 .mesa.branca .conector.ligado span { color: #6b1fd1; }
 
-/* grave em barra */
-.fader.h.barra-grave { flex: none; font-size: inherit; row-gap: 0; column-gap: 2px; min-width: 0; }
-.fader.h.barra-grave output { opacity: 1; }
-.fader.h.barra-grave .trilho { height: 30px; touch-action: none; }
-.fader.h.barra-grave .trilho::before { top: 11px; height: 8px; border-radius: 4px; background: #111; box-shadow: 0 0 0 1px #8886; }
-.fader.h.barra-grave .trilho i { width: 14px; height: 26px; top: 2px; left: calc(var(--p) - var(--p) * .18); background: linear-gradient(90deg, #f4f5f7 44%, #333 45% 55%, #c8ccd2 56%); }
+/* A/B e grave em barra */
+.fader.h.barra-mesa { flex: none; font-size: inherit; row-gap: 0; column-gap: 2px; min-width: 0; }
+.fader.h.barra-mesa output { opacity: 1; }
+.fader.h.barra-mesa .trilho { height: 30px; touch-action: none; }
+.fader.h.barra-mesa .trilho::before { top: 11px; height: 8px; border-radius: 4px; background: #111; box-shadow: 0 0 0 1px #8886; }
+.fader.h.barra-mesa .trilho i { width: 14px; height: 26px; top: 2px; left: calc(var(--p) - var(--p) * .18); background: linear-gradient(90deg, #f4f5f7 44%, #333 45% 55%, #c8ccd2 56%); }

@@ -121,11 +121,12 @@ function painelDeck(lado: Lado) {
 
 export function telaMesa() {
   const canais = CANAIS.map((id, i) => tiraCanal(id, i + 1));
-  const cruzado = knob({ rotulo: 'Passagem A para B', cor: 'branco', min: 0, max: 1, passo: 0.01, valor: motor.cruzado, neutro: 0.5,
+  const cruzado = fader({ rotulo: 'A⟷B', min: 0, max: 1, passo: 0.01, valor: motor.cruzado, neutro: 0.5, horizontal: true,
     formato: (v) => (v === 0.5 ? 'A+B' : v < 0.5 ? 'A' : 'B'), aoMudar: (v) => motor.cruzar(v) });
+  cruzado.raiz.classList.add('barra-mesa');
   const grave = fader({ rotulo: 'GRAVE', min: -24, max: 6, passo: 0.5, valor: dados.eq.grave, neutro: 0, horizontal: true,
     formato: (v) => v + ' dB', aoMudar: (v) => { dados.eq.grave = v; motor.aplicarEq(dados.eq); salvar(); } });
-  grave.raiz.classList.add('barra-grave');
+  grave.raiz.classList.add('barra-mesa');
   const master = fader({ rotulo: 'MAIN LEVEL', min: 0, max: 1, passo: 0.01, valor: motor.volumeMaster, neutro: 0.7,
     formato: (v) => (v ? Math.round(40 * Math.log10(v)) + ' dB' : '-∞'), aoMudar: (v) => motor.ajustarMaster(v) });
   master.raiz.classList.add('principal');
@@ -167,7 +168,7 @@ export function telaMesa() {
       el('div', { className: 'canais' }, ...canais.map((c) => c.raiz)),
       el('div', { className: 'geral' },
         player,
-        el('div', { className: 'aux' }, el('label', {}, cruzado, 'A⟷B')),
+        cruzado.raiz,
         grave.raiz,
         el('div', { className: 'saida' }, el('div', {}, medidor, el('small', {}, 'L  R'), el('span', { className: 'lim' }, limitando, 'LIMIT')), master.raiz))));
 
