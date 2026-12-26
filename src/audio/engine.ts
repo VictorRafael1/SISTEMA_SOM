@@ -16,7 +16,9 @@ export const CANAIS: IdCanal[] = ['mic', 'A', 'B', 'sirene', 'buzina', 'online']
 export const podeCapturar = () =>
   !!navigator.mediaDevices?.getDisplayMedia &&
   'suppressLocalAudioPlayback' in navigator.mediaDevices.getSupportedConstraints() &&
-  !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+  !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) &&
+  // tablets podem se apresentar como computador; o toque como ponteiro principal entrega
+  !matchMedia('(pointer: coarse)').matches;
 export interface ControlesCanal { ganho: number; agudo: number; medioAgudo: number; medioGrave: number; grave: number; volume: number; mudo: boolean; }
 export const canalPadrao = (): ControlesCanal => ({ ganho: 0, agudo: 0, medioAgudo: 0, medioGrave: 0, grave: 0, volume: 0.8, mudo: false });
 
