@@ -46,3 +46,14 @@ export function limitarTrecho(inicio: number, fim: number, duracao: number): [nu
   const f = Math.min(duracao, Math.max(Number.isFinite(fim) ? fim : duracao, i + 0.5));
   return [i, f];
 }
+
+/**
+ * Encaixa um arquivo de virada de `len` segundos em compassos inteiros, para ela terminar junto com o compasso.
+ * Virada mais curta começa num tempo mais adiante; a sobra (cauda de prato) é cortada.
+ */
+export function encaixarVirada(len: number, compasso: number): { atraso: number; toca: number; dura: number } {
+  const dura = Math.max(1, Math.ceil(len / compasso - 0.15)) * compasso;
+  const tempo = compasso / 4;
+  const atraso = Math.max(0, Math.floor((dura - len) / tempo + 0.15)) * tempo;
+  return { atraso, toca: Math.min(len, dura - atraso), dura };
+}

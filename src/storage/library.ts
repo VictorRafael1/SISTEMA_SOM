@@ -1,8 +1,10 @@
 export interface Musica { id: string; nome: string; pasta: string; favorita: boolean; tamanho: number; criada: number; blob: Blob; }
 export interface Playlist { id: string; nome: string; musicas: string[]; }
 
+export interface ArquivoVirada { nome: string; blob: Blob; }
+
 /** Loop importado pelo usuário: trecho [inicio, fim] do arquivo, em segundos. */
-export interface Loop { id: string; nome: string; estilo: string; inicio: number; fim: number; velocidade: number; bpm?: number; virada?: number; blob: Blob; }
+export interface Loop { id: string; nome: string; estilo: string; inicio: number; fim: number; velocidade: number; bpm?: number; virada?: number; viradas?: (ArquivoVirada | null)[]; blob: Blob; }
 
 let banco: Promise<IDBDatabase> | undefined;
 

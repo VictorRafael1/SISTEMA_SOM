@@ -23,6 +23,8 @@ Os ritmos usam gravações de instrumentos reais em domínio público (veja `pub
 (MP3, WAV, M4A ou MP4), ajuste começo e fim (ou use o botão de BPM) e toque em repetição pela mesa.
 O BPM é descoberto ao importar e pode ser corrigido ou alterado. A **Virada** só toca quando você aperta,
 no começo do próximo compasso.
+Em cada base dá para importar um arquivo para a **Virada 1, 2 e 3** (grave no mesmo BPM da base).
+Sem arquivo, a virada é montada com pedaços do próprio loop.
 
 **Modo palco** (botão no alto da aba Ritmos): tela cheia como um teclado arranjador, com base em repetição,
 entrada, três viradas, final, pads e teclado de sanfona, violão e baixo.

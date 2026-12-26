@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import sons from '../src/audio/sons.json';
 import { describe, expect, it } from 'vitest';
-import { ateProximoCompasso, planoVirada, duracaoCompassos, limitarTrecho, semSilencio } from '../src/audio/corte';
+import { ateProximoCompasso, planoVirada, encaixarVirada, duracaoCompassos, limitarTrecho, semSilencio } from '../src/audio/corte';
 import { ESTILOS, VIRADA, notaBaixo, notasAcorde } from '../src/audio/estilos';
 import { Limitador } from '../src/audio/limiter-core';
 import { BANDAS, PRESETS, curva, normalizar } from '../src/audio/presets';
@@ -147,6 +147,12 @@ describe('virada do loop', () => {
   });
   it('as três viradas preenchem um compasso', () => {
     for (const tipo of [1, 2, 3]) expect(planoVirada(2, tipo).reduce((s, p) => s + p.dura, 0)).toBeCloseTo(2);
+  });
+  it('encaixa o arquivo de virada no compasso', () => {
+    expect(encaixarVirada(2, 2)).toEqual({ atraso: 0, toca: 2, dura: 2 });
+    expect(encaixarVirada(1, 2)).toEqual({ atraso: 1, toca: 1, dura: 2 }); // meio compasso: entra no 3º tempo
+    expect(encaixarVirada(2.2, 2)).toEqual({ atraso: 0, toca: 2, dura: 2 }); // cauda cortada
+    expect(encaixarVirada(4, 2)).toEqual({ atraso: 0, toca: 4, dura: 4 });
   });
   it('entra no começo do próximo compasso', () => {
     expect(ateProximoCompasso(0.5, 2)).toBeCloseTo(1.5);
