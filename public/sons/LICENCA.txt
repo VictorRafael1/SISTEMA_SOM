@@ -1,0 +1,3 @@
+Gravações de instrumentos em domínio público (CC0 1.0), cortadas e compactadas para este app.
+Bateria e percussão: github.com/sfzinstruments/virtuosity_drums e github.com/sgossner/VCSL
+Sanfona, violão e contrabaixo: github.com/freepats (button-accordion-HN, spanish-classical-guitar, electric-bass-YR)

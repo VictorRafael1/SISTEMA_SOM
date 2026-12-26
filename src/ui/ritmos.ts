@@ -1,8 +1,8 @@
 import { motor } from '../audio/engine';
-import { banda } from '../audio/banda';
+import { banda, carregarSons } from '../audio/banda';
 import { ESTILOS, TONS } from '../audio/estilos';
 import type { Peca } from '../audio/estilos';
-import { botao, cartao, el, linha } from './dom';
+import { avisar, botao, cartao, el, linha } from './dom';
 import { fader } from './fader';
 
 const PADS: [string, Peca, string][] = [
@@ -15,8 +15,23 @@ export function telaRitmos() {
   const marcarPasso = (passo: number) => luzes.forEach((l, i) => l.classList.toggle('acesa', passo >= 0 && Math.floor(passo / 4) === i));
   banda.aoAndar(marcarPasso);
 
-  async function ligar() {
+  async function preparar() {
     await motor.iniciar();
+    try {
+      await carregarSons(motor.ctx!);
+      return true;
+    } catch {
+      avisar('Não consegui carregar os sons. Confira a internet e tente de novo.');
+      return false;
+    }
+  }
+
+  async function ligar() {
+    iniciar.textContent = 'Carregando…';
+    iniciar.disabled = true;
+    const pronto = await preparar();
+    iniciar.disabled = false;
+    if (!pronto) return pintar();
     if (banda.tocando) banda.parar();
     else banda.iniciar(motor.ctx!, motor.entradaRitmo);
     motor.ritmoTocando = banda.tocando;
@@ -56,7 +71,7 @@ export function telaRitmos() {
     const b = el('button', { type: 'button', textContent: nome });
     // pointerdown: o som sai no toque, sem esperar soltar o dedo
     const tocar = async () => {
-      await motor.iniciar();
+      if (!(await preparar())) return;
       banda.preparar(motor.ctx!, motor.entradaRitmo).percussao(peca, motor.ctx!.currentTime + 0.005, marca);
     };
     b.onpointerdown = () => void tocar();

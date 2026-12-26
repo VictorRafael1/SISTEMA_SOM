@@ -8,7 +8,7 @@ export type Peca =
   | 'bumbo' | 'caixa' | 'aro' | 'chimbal' | 'palma' | 'zabumba' | 'bacalhau'
   | 'triangulo' | 'surdo' | 'timbal' | 'tamborim' | 'pandeiro' | 'agogo' | 'prato';
 
-export type Timbre = 'sanfona' | 'teclado' | 'violao' | 'cavaco';
+export type Timbre = 'sanfona' | 'violao' | 'cavaco';
 export type Padrao = Partial<Record<Peca, string>> & { baixo: string; acorde: string };
 export interface Estilo { bpm: number; timbre: Timbre; A: Padrao; B: Padrao; }
 
@@ -21,14 +21,14 @@ export const ESTILOS: Record<string, Estilo> = {
       baixo: '1..5..8.1..5..3.', acorde: 'x.xx..x.x.xx..x.' },
   },
   'Piseiro': {
-    bpm: 150, timbre: 'teclado',
+    bpm: 150, timbre: 'sanfona',
     A: { bumbo: 'X...X...X...X...', caixa: '......x.......x.', chimbal: '..x...x...x...x.',
       baixo: '1..1..1.5..5..8.', acorde: '..x...x...x...x.' },
     B: { bumbo: 'X..xX...X..xX.x.', caixa: '....x.x.....x.x.', chimbal: 'x.xxx.xxx.xxx.xx', palma: '....x.......x...',
       baixo: '1.11..5.1.11..8.', acorde: '..xx..x...xx..x.' },
   },
   'Arrocha': {
-    bpm: 72, timbre: 'teclado',
+    bpm: 72, timbre: 'violao',
     A: { bumbo: 'X.....x.X.......', aro: '....x.......x...', chimbal: 'x.x.x.x.x.x.x.x.', timbal: '...........x..xx',
       baixo: '1.....1.5.....5.', acorde: 'X.......X.......' },
     B: { bumbo: 'X..x..x.X..x....', caixa: '....x.......x...', chimbal: 'x.xxx.xxx.xxx.xx', timbal: '..x....x..x..xxx',

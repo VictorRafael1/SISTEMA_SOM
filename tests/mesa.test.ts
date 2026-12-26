@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import sons from '../src/audio/sons.json';
 import { describe, expect, it } from 'vitest';
 import { ESTILOS, VIRADA, notaBaixo, notasAcorde } from '../src/audio/estilos';
 import { Limitador } from '../src/audio/limiter-core';
@@ -101,6 +103,21 @@ describe('ritmos', () => {
     expect(notaBaixo(0, false, '1')).toBeCloseTo(65.41, 1);
     expect(notaBaixo(0, false, '8')).toBeCloseTo(130.81, 1);
     expect(notasAcorde(9, true).map(Math.round)).toEqual([220, 262, 330, 440]);
+  });
+});
+
+describe('gravações', () => {
+  it('todo arquivo citado existe', () => {
+    const nomes = [...Object.values(sons.percussao).flatMap((p) => p.arquivos), ...Object.values(sons.notas).flatMap((n) => n.map(([nome]) => String(nome)))];
+    const arquivos = Object.keys(import.meta.glob('../public/sons/*.m4a', { query: '?url' }));
+    for (const n of nomes) expect(arquivos).toContain(`../public/sons/${n}.m4a`);
+  });
+  it('as afinações estão na faixa de cada instrumento', () => {
+    const faixa = { baixo: [35, 100], violao: [75, 800], sanfona: [110, 600] };
+    for (const [inst, notas] of Object.entries(sons.notas)) {
+      const [min, max] = faixa[inst as keyof typeof faixa];
+      for (const [, f] of notas) { expect(f).toBeGreaterThan(min); expect(f).toBeLessThan(max); }
+    }
   });
 });
 

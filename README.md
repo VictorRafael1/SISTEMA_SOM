@@ -17,6 +17,8 @@ App web instalável para celular e tablet, para tocar e equalizar o som do pared
 
 Em **Visual > Mesa de som** dá para escolher a mesa branca ou preta e a luz dos botões.
 
+Os ritmos usam gravações de instrumentos reais em domínio público (veja `public/sons/LICENCA.txt`).
+
 ## Primeiro uso
 
 1. Ligue o celular ao som com os amplificadores desligados. Depois ligue os amplificadores com o ganho baixo.
