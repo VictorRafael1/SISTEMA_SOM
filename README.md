@@ -19,6 +19,12 @@ Em **Visual > Mesa de som** dá para escolher a mesa branca ou preta e a luz dos
 
 Os ritmos usam gravações de instrumentos reais em domínio público (veja `public/sons/LICENCA.txt`).
 
+**Meus loops** (aba Ritmos): importe arquivos de bateria que você gravou ou tem permissão para usar
+(MP3, WAV, M4A ou MP4), ajuste começo e fim (ou use o botão de BPM) e toque em repetição pela mesa.
+
+**Modo palco** (botão no alto da aba Ritmos): tela cheia como um teclado arranjador, com base em repetição,
+entrada, três viradas, final, pads e teclado de sanfona, violão e baixo.
+
 ## Primeiro uso
 
 1. Ligue o celular ao som com os amplificadores desligados. Depois ligue os amplificadores com o ganho baixo.

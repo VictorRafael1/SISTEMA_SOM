@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import sons from '../src/audio/sons.json';
 import { describe, expect, it } from 'vitest';
+import { ateProximoCompasso, planoVirada, duracaoCompassos, limitarTrecho, semSilencio } from '../src/audio/corte';
 import { ESTILOS, VIRADA, notaBaixo, notasAcorde } from '../src/audio/estilos';
 import { Limitador } from '../src/audio/limiter-core';
 import { BANDAS, PRESETS, curva, normalizar } from '../src/audio/presets';
@@ -118,6 +119,37 @@ describe('gravações', () => {
       const [min, max] = faixa[inst as keyof typeof faixa];
       for (const [, f] of notas) { expect(f).toBeGreaterThan(min); expect(f).toBeLessThan(max); }
     }
+  });
+});
+
+describe('corte dos loops', () => {
+  it('tira o silêncio das pontas', () => {
+    const d = new Float32Array(1000);
+    d.fill(0.5, 200, 700);
+    expect(semSilencio(d, 100)).toEqual([2, 7]);
+  });
+  it('calcula o trecho pelo BPM', () => {
+    expect(duracaoCompassos(82, 4)).toBeCloseTo(11.707, 3);
+  });
+  it('mantém o trecho dentro do arquivo', () => {
+    expect(limitarTrecho(-3, 99, 10)).toEqual([0, 10]);
+    expect(limitarTrecho(8, 2, 10)).toEqual([8, 8.5]);
+  });
+});
+
+describe('virada do loop', () => {
+  it('preenche exatamente um compasso, sem sobras', () => {
+    const plano = planoVirada(2);
+    let t = 0;
+    for (const p of plano) { expect(p.em).toBeCloseTo(t); t += p.dura; }
+    expect(t).toBeCloseTo(2);
+  });
+  it('as três viradas preenchem um compasso', () => {
+    for (const tipo of [1, 2, 3]) expect(planoVirada(2, tipo).reduce((s, p) => s + p.dura, 0)).toBeCloseTo(2);
+  });
+  it('entra no começo do próximo compasso', () => {
+    expect(ateProximoCompasso(0.5, 2)).toBeCloseTo(1.5);
+    expect(ateProximoCompasso(7.99, 2)).toBeCloseTo(2.01);
   });
 });
 

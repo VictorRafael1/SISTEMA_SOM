@@ -4,6 +4,8 @@ import { ESTILOS, TONS } from '../audio/estilos';
 import type { Peca } from '../audio/estilos';
 import { avisar, botao, cartao, el, linha } from './dom';
 import { fader } from './fader';
+import { telaLoops } from './loops';
+import { telaPalco } from './palco';
 
 const PADS: [string, Peca, string][] = [
   ['👏 Palmas', 'palma', 'x'], ['Zabumba', 'zabumba', 'X'], ['Triângulo', 'triangulo', 'o'], ['Surdo', 'surdo', 'X'],
@@ -26,12 +28,21 @@ export function telaRitmos() {
     }
   }
 
+  const meus = telaLoops(() => {
+    if (!banda.tocando) return;
+    banda.parar();
+    pintar();
+  });
+
+  const abrirPalco = telaPalco(meus.controle);
+
   async function ligar() {
     iniciar.textContent = 'Carregando…';
     iniciar.disabled = true;
     const pronto = await preparar();
     iniciar.disabled = false;
     if (!pronto) return pintar();
+    meus.parar();
     if (banda.tocando) banda.parar();
     else banda.iniciar(motor.ctx!, motor.entradaRitmo);
     motor.ritmoTocando = banda.tocando;
@@ -80,6 +91,8 @@ export function telaRitmos() {
   });
 
   return el('div', {},
+    botao('🎹 Abrir modo palco (base + teclado + viradas)', abrirPalco, 'ativo grande'),
+    meus.raiz,
     cartao('Estilo', el('div', { className: 'grade tres' }, ...estilos)),
     cartao('Ritmo', el('div', { className: 'tempos' }, ...luzes),
       linha(iniciar, botao('Virada', () => banda.pedirVirada())), linha(...variacoes), bpm.raiz),

@@ -77,6 +77,24 @@ export class Instrumentos {
     this.soar(melhor[0], destino, t, volume, frequencia / melhor[1], dura);
   }
 
+  /** Nota do teclado do palco: soa enquanto a tecla está apertada. Devolve a função que solta. */
+  tecla(instrumento: keyof typeof sons.notas, frequencia: number): () => void {
+    let melhor = sons.notas[instrumento][0] as [string, number];
+    for (const n of sons.notas[instrumento] as [string, number][]) {
+      if (Math.abs(Math.log(frequencia / n[1])) < Math.abs(Math.log(frequencia / melhor[1]))) melhor = n;
+    }
+    const buffer = cache.get(melhor[0]);
+    if (!buffer) return () => {};
+    const fonte = new AudioBufferSourceNode(this.ctx, { buffer, playbackRate: frequencia / melhor[1] });
+    const g = new GainNode(this.ctx, { gain: instrumento === 'sanfona' ? 0.7 : 0.95 });
+    fonte.connect(g).connect(this.acordes);
+    fonte.start();
+    return () => {
+      g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.05);
+      fonte.stop(this.ctx.currentTime + 0.3);
+    };
+  }
+
   nota(grave: number, t: number, dura: number) {
     this.tocarNota('baixo', grave, this.baixo, t, dura, 0.9);
   }

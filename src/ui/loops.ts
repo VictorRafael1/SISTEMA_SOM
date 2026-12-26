@@ -1,0 +1,246 @@
+import { motor } from '../audio/engine';
+import { ateProximoCompasso, duracaoCompassos, limitarTrecho, planoVirada, semSilencio } from '../audio/corte';
+import { ESTILOS } from '../audio/estilos';
+import * as bib from '../storage/library';
+import { avisar, botao, cartao, el, escolherArquivo, linha } from './dom';
+import { fader } from './fader';
+
+const LIMITE_MB = 40;
+const LIMITE_S = 600;
+
+export function telaLoops(aoTocar: () => void) {
+  let lista: bib.Loop[] = [];
+  let atual: bib.Loop | undefined;
+  let fonte: AudioBufferSourceNode | undefined;
+  let ganho: GainNode | undefined;
+  let buffer: AudioBuffer | undefined;
+  let volume = 0.8;
+  let pedido = 0;
+  // para saber em que ponto do loop estamos: posição (no áudio) num instante do relógio
+  let ancora = { t: 0, pos: 0 };
+  let corte: GainNode | undefined; // abaixa o loop enquanto a virada toca
+  let pedacos: AudioBufferSourceNode[] = [];
+  let fimVirada = 0;
+  let avisoVirada = 0;
+
+  const ouvintes: (() => void)[] = [];
+  const itens = el('ul', { className: 'musicas' });
+  const painel = el('div', { className: 'painel-loop' });
+  const estilo = el('select', { ariaLabel: 'Estilo do loop' }, ...[...Object.keys(ESTILOS), 'Outro'].map((n) => new Option(n, n)));
+
+  const decodificar = async (blob: Blob) => motor.ctx!.decodeAudioData(await blob.arrayBuffer());
+
+  function cancelarVirada() {
+    for (const f of pedacos) { f.stop(); f.disconnect(); }
+    pedacos = [];
+    clearTimeout(avisoVirada);
+    fimVirada = 0;
+    if (corte) { corte.gain.cancelScheduledValues(0); corte.gain.value = 1; }
+  }
+
+  function virar(tipo = 1, final = false) {
+    if (!fonte || !atual || !buffer || !corte || !ganho) return avisar('Toque o loop primeiro');
+    if (!atual.bpm) return avisar('Informe o BPM do loop e toque em "Ajustar" para a virada entrar no tempo');
+    const agora = motor.ctx!.currentTime;
+    if (agora < fimVirada) return; // já tem uma virada a caminho
+    cancelarVirada();
+    const v = atual.velocidade;
+    const compasso = duracaoCompassos(atual.bpm, 1);
+    const posicao = Math.max(0, ancora.pos + (agora - ancora.t) * v);
+    const t = agora + ateProximoCompasso(posicao, compasso) / v;
+    const dura = compasso / v;
+    corte.gain.setValueAtTime(1, t - 0.005);
+    corte.gain.linearRampToValueAtTime(0, t);
+    corte.gain.setValueAtTime(0, t + dura - 0.005);
+    corte.gain.linearRampToValueAtTime(1, t + dura);
+    // virada gravada no arquivo, se o usuário marcou; senão, montada com o próprio loop
+    const plano = atual.virada !== undefined && tipo === 1
+      ? [{ em: 0, de: atual.virada - atual.inicio, dura: compasso, volume: 1 }]
+      : planoVirada(compasso, tipo);
+    for (const p of plano) {
+      const f = new AudioBufferSourceNode(motor.ctx!, { buffer, playbackRate: v });
+      const g = new GainNode(motor.ctx!, { gain: 0 });
+      const ini = t + p.em / v;
+      const fim = ini + p.dura / v;
+      g.gain.setValueAtTime(0, ini);
+      g.gain.linearRampToValueAtTime(p.volume, ini + 0.004);
+      g.gain.setValueAtTime(p.volume, fim - 0.008);
+      g.gain.linearRampToValueAtTime(0, fim);
+      f.connect(g).connect(ganho);
+      f.start(ini, atual.inicio + p.de);
+      f.stop(fim);
+      pedacos.push(f);
+    }
+    fimVirada = t + dura;
+    if (final) {
+      // a base para no fim da virada
+      fonte.stop(fimVirada);
+      avisoVirada = window.setTimeout(parar, (fimVirada - agora) * 1000 + 50);
+    } else avisoVirada = window.setTimeout(desenharPainel, (fimVirada - agora) * 1000 + 50);
+    desenharPainel();
+  }
+
+  function calar() {
+    cancelarVirada();
+    fonte?.stop();
+    fonte?.disconnect();
+    fonte = undefined;
+    motor.ritmoTocando = false;
+  }
+
+  function parar() {
+    pedido++;
+    calar();
+    desenhar();
+  }
+
+  function soar(atraso = 0) {
+    if (!atual || !buffer) return;
+    calar();
+    aoTocar(); // o ritmo programado e o loop não tocam juntos
+    ganho ??= new GainNode(motor.ctx!);
+    ganho.connect(motor.entradaRitmo);
+    ganho.gain.value = volume;
+    if (!corte) { corte = new GainNode(motor.ctx!); corte.connect(ganho); }
+    fonte = new AudioBufferSourceNode(motor.ctx!, { buffer, loop: true, loopStart: atual.inicio, loopEnd: atual.fim, playbackRate: atual.velocidade });
+    fonte.connect(corte);
+    ancora = { t: motor.ctx!.currentTime + atraso, pos: 0 };
+    fonte.start(ancora.t, atual.inicio);
+    motor.ritmoTocando = true;
+  }
+
+  async function tocar(l: bib.Loop, entrada?: (bpm: number) => number) {
+    const vez = ++pedido;
+    await motor.iniciar();
+    try {
+      const b = await decodificar(l.blob);
+      if (vez !== pedido) return; // o usuário já pediu outra coisa
+      atual = l;
+      buffer = b;
+      soar(entrada && l.bpm ? entrada(l.bpm * l.velocidade) : 0);
+    } catch {
+      avisar('Não consegui tocar este arquivo');
+    }
+    desenhar();
+  }
+
+  function campo(rotulo: string, chave: 'inicio' | 'fim') {
+    const i = el('input', { type: 'number', step: '0.01', min: '0', inputMode: 'decimal', value: atual![chave].toFixed(2) });
+    i.onchange = async () => {
+      [atual!.inicio, atual!.fim] = limitarTrecho(chave === 'inicio' ? Number(i.value) : atual!.inicio, chave === 'fim' ? Number(i.value) : atual!.fim, buffer!.duration);
+      await bib.gravarLoop(atual!);
+      if (fonte) soar();
+      desenhar();
+    };
+    return el('label', { className: 'campo' }, rotulo, i);
+  }
+
+  /** Para loops com BPM conhecido: o fim sai da conta, sem depender do ouvido. */
+  function porBpm() {
+    const bpm = el('input', { type: 'number', min: '40', max: '220', inputMode: 'decimal', placeholder: 'ex.: 82', value: atual!.bpm ? String(atual!.bpm) : '' });
+    const compassos = el('select', {}, ...[1, 2, 4, 8, 16].map((n) => new Option(String(n), String(n))));
+    compassos.value = '4';
+    const aplicar = botao('Ajustar', async () => {
+      const v = Number(bpm.value);
+      if (!(v >= 40 && v <= 220)) return avisar('Informe o BPM entre 40 e 220');
+      [atual!.inicio, atual!.fim] = limitarTrecho(atual!.inicio, atual!.inicio + duracaoCompassos(v, Number(compassos.value)), buffer!.duration);
+      atual!.bpm = v;
+      await bib.gravarLoop(atual!);
+      if (fonte) soar();
+      desenhar();
+    });
+    return el('div', { className: 'linha trecho' }, el('label', { className: 'campo' }, 'BPM do loop', bpm), el('label', { className: 'campo' }, 'Compassos', compassos), aplicar);
+  }
+
+  function campoVirada() {
+    const i = el('input', { type: 'number', step: '0.01', min: '0', inputMode: 'decimal', placeholder: 'vazio = automática', value: atual!.virada?.toFixed(2) ?? '' });
+    i.onchange = async () => {
+      cancelarVirada();
+      atual!.virada = i.value === '' ? undefined : Math.max(0, Math.min(Number(i.value) || 0, buffer!.duration - 0.5));
+      await bib.gravarLoop(atual!);
+      desenharPainel();
+    };
+    return el('label', { className: 'campo' }, 'Virada gravada no arquivo começa em (s), se houver', i);
+  }
+
+  function desenharPainel() {
+    ouvintes.forEach((f) => f());
+    if (!atual || !buffer) return painel.replaceChildren();
+    const l = atual;
+    const velocidade = fader({ rotulo: 'Velocidade', min: 0.7, max: 1.3, passo: 0.01, valor: l.velocidade, neutro: 1, horizontal: true,
+      formato: (v) => Math.round(v * 100) + '%', aoMudar: (v) => {
+        if (fonte) {
+          cancelarVirada();
+          const agora = motor.ctx!.currentTime;
+          ancora = { t: agora, pos: ancora.pos + (agora - ancora.t) * l.velocidade };
+          fonte.playbackRate.setValueAtTime(v, agora);
+        }
+        l.velocidade = v;
+        void bib.gravarLoop(l);
+      } });
+    const vol = fader({ rotulo: 'Volume do loop', min: 0, max: 1, passo: 0.01, valor: volume, neutro: 0.8, horizontal: true,
+      formato: (v) => Math.round(v * 100) + '%', aoMudar: (v) => { volume = v; if (ganho) ganho.gain.value = v; } });
+    painel.replaceChildren(
+      el('p', { className: 'faixa' }, l.nome),
+      linha(botao(fonte ? '⏹ Parar loop' : '▶ Tocar loop', () => (fonte ? parar() : tocar(l)), 'grande'),
+        botao(motor.ctx && motor.ctx.currentTime < fimVirada ? 'Virada…' : '🥁 Virada', () => virar(), motor.ctx && motor.ctx.currentTime < fimVirada ? 'grande ativo' : 'grande')),
+      velocidade.raiz, vol.raiz,
+      el('div', { className: 'linha trecho' }, campo('Começa em (s)', 'inicio'), campo('Termina em (s)', 'fim')),
+      porBpm(),
+      campoVirada(),
+      el('p', { className: 'nota' }, 'Ajuste começo e fim até a repetição ficar no tempo. Mudar a velocidade muda um pouco o tom.'));
+  }
+
+  function desenhar() {
+    itens.replaceChildren(...lista.map((l) => el('li', {},
+      el('div', {}, el('b', {}, l.nome), el('small', {}, l.estilo)),
+      linha(
+        botao(fonte && atual?.id === l.id ? '⏹' : '▶', () => (fonte && atual?.id === l.id ? parar() : tocar(l)), fonte && atual?.id === l.id ? 'ativo' : ''),
+        botao('✕', async () => {
+          if (!confirm(`Apagar o loop "${l.nome}"?`)) return;
+          if (atual?.id === l.id) { pedido++; calar(); atual = buffer = undefined; }
+          await bib.apagarLoop(l.id);
+          await atualizar();
+        })))));
+    if (!lista.length) itens.append(el('li', { className: 'nota' }, 'Nenhum loop ainda. Importe arquivos que você gravou ou tem permissão para usar.'));
+    desenharPainel();
+  }
+
+  async function atualizar() {
+    lista = (await bib.loops()).sort((a, b) => a.estilo.localeCompare(b.estilo) || a.nome.localeCompare(b.nome, 'pt-BR'));
+    desenhar();
+  }
+
+  const importar = botao('Importar loop', async () => {
+    void motor.iniciar();
+    const [arquivo] = await escolherArquivo('audio/*,video/mp4');
+    if (!arquivo) return;
+    if (arquivo.size > LIMITE_MB * 1e6) return avisar(`Arquivo grande demais (máximo ${LIMITE_MB} MB)`);
+    await motor.iniciar();
+    avisar('Lendo o arquivo…');
+    let b: AudioBuffer;
+    try { b = await decodificar(arquivo); } catch { return avisar('Não consegui ler o áudio deste arquivo'); }
+    if (b.duration > LIMITE_S) return avisar('Use um arquivo de até 10 minutos');
+    const [inicio, fim] = semSilencio(b.getChannelData(0), b.sampleRate);
+    const novo: bib.Loop = { id: bib.novoId(), nome: arquivo.name.replace(/\.[^.]+$/, ''), estilo: estilo.value, inicio, fim, velocidade: 1, blob: arquivo.slice(0, arquivo.size, arquivo.type) };
+    try {
+      await navigator.storage?.persist?.();
+      await bib.gravarLoop(novo);
+    } catch {
+      return avisar('Sem espaço no aparelho para guardar o loop');
+    }
+    await atualizar();
+    avisar('Loop guardado em ' + novo.estilo);
+  }, 'ativo');
+
+  void atualizar().catch(() => avisar('Não consegui abrir os loops guardados'));
+  const controle = {
+    get loops() { return lista; },
+    get atual() { return atual; },
+    get tocando() { return !!fonte; },
+    get virando() { return !!motor.ctx && motor.ctx.currentTime < fimVirada; },
+    tocar, virar, parar,
+    aoMudar: (f: () => void) => void ouvintes.push(f),
+  };
+  return { controle, raiz: cartao('Meus loops', el('label', { className: 'campo' }, 'Estilo', estilo), importar, itens, painel), parar: () => { if (fonte) parar(); } };
+}
