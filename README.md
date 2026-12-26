@@ -21,6 +21,8 @@ Os ritmos usam gravações de instrumentos reais em domínio público (veja `pub
 
 **Meus loops** (aba Ritmos): importe arquivos de bateria que você gravou ou tem permissão para usar
 (MP3, WAV, M4A ou MP4), ajuste começo e fim (ou use o botão de BPM) e toque em repetição pela mesa.
+O BPM é descoberto ao importar e pode ser corrigido ou alterado. A **Virada** só toca quando você aperta,
+no começo do próximo compasso.
 
 **Modo palco** (botão no alto da aba Ritmos): tela cheia como um teclado arranjador, com base em repetição,
 entrada, três viradas, final, pads e teclado de sanfona, violão e baixo.
