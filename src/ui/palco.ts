@@ -40,7 +40,9 @@ export function telaPalco(loops: Loops) {
   const principal = botao('▶ Iniciar', () => (loops.tocando ? loops.parar() : iniciar(false)), 'grande');
   const viradas = [1, 2, 3].map((n) => botao('Virada ' + n, () => loops.virar(n), 'grande'));
 
+  const andamento = el('b');
   function pintar() {
+    andamento.textContent = loops.bpm ? loops.bpm + ' BPM' : '-- BPM';
     bases.replaceChildren(...loops.loops.map((l) => botao(l.nome, () => (loops.tocando ? loops.tocar(l) : loops.tocar(l).then(loops.parar)), loops.atual?.id === l.id ? 'ativo' : '')));
     if (!loops.loops.length) bases.append(el('p', { className: 'nota' }, 'Nenhuma base ainda. Importe um loop em "Meus loops".'));
     principal.textContent = loops.tocando ? '⏹ Parar' : '▶ Iniciar';
@@ -100,6 +102,7 @@ export function telaPalco(loops: Loops) {
     bases,
     el('div', { className: 'grade tres' }, botao('⏱ Entrada', () => iniciar(true), 'grande'), principal, botao('⏹ Final', () => loops.virar(1, true), 'grande')),
     el('div', { className: 'grade tres' }, ...viradas),
+    el('div', { className: 'linha' }, botao('BPM −', () => loops.mudarBpm(-1)), andamento, botao('BPM +', () => loops.mudarBpm(1))),
     el('div', { className: 'grade tres pads' }, ...pads),
     el('div', { className: 'linha quebra' }, ...timbres, botao('Oitava −', () => mudarOitava(-1)), nivel, botao('Oitava +', () => mudarOitava(1))),
     teclado);

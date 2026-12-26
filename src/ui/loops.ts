@@ -1,12 +1,25 @@
 import { motor } from '../audio/engine';
 import { ateProximoCompasso, duracaoCompassos, limitarTrecho, planoVirada, semSilencio } from '../audio/corte';
 import { ESTILOS } from '../audio/estilos';
+import { bpmDoNome, detectarBpm } from '../audio/tempo';
 import * as bib from '../storage/library';
 import { avisar, botao, cartao, el, escolherArquivo, linha } from './dom';
 import { fader } from './fader';
 
 const LIMITE_MB = 40;
 const LIMITE_S = 600;
+
+/** Descobre o BPM e corta o trecho em compassos inteiros, para repetição e virada saírem no tempo. */
+function ajustarSozinho(l: bib.Loop, b: AudioBuffer) {
+  const bpm = bpmDoNome(l.nome) ?? detectarBpm(b.getChannelData(0), b.sampleRate);
+  if (!bpm) return;
+  l.bpm = bpm;
+  const compasso = duracaoCompassos(bpm, 1);
+  // arquivo curto já é o loop; num vídeo longo, pega 4 compassos
+  const curto = b.duration <= 30;
+  const n = curto ? Math.max(1, Math.round((l.fim - l.inicio) / compasso)) : 4;
+  [l.inicio, l.fim] = limitarTrecho(l.inicio, l.inicio + n * compasso, b.duration);
+}
 
 export function telaLoops(aoTocar: () => void) {
   let lista: bib.Loop[] = [];
@@ -115,6 +128,7 @@ export function telaLoops(aoTocar: () => void) {
     try {
       const b = await decodificar(l.blob);
       if (vez !== pedido) return; // o usuário já pediu outra coisa
+      if (!l.bpm) { ajustarSozinho(l, b); await bib.gravarLoop(l); }
       atual = l;
       buffer = b;
       soar(entrada && l.bpm ? entrada(l.bpm * l.velocidade) : 0);
@@ -135,6 +149,18 @@ export function telaLoops(aoTocar: () => void) {
     return el('label', { className: 'campo' }, rotulo, i);
   }
 
+  function mudarVelocidade(v: number) {
+    const l = atual!;
+    if (fonte) {
+      cancelarVirada();
+      const agora = motor.ctx!.currentTime;
+      ancora = { t: agora, pos: ancora.pos + (agora - ancora.t) * l.velocidade };
+      fonte.playbackRate.setValueAtTime(v, agora);
+    }
+    l.velocidade = v;
+    void bib.gravarLoop(l);
+  }
+
   /** Para loops com BPM conhecido: o fim sai da conta, sem depender do ouvido. */
   function porBpm() {
     const bpm = el('input', { type: 'number', min: '40', max: '220', inputMode: 'decimal', placeholder: 'ex.: 82', value: atual!.bpm ? String(atual!.bpm) : '' });
@@ -149,11 +175,11 @@ export function telaLoops(aoTocar: () => void) {
       if (fonte) soar();
       desenhar();
     });
-    return el('div', { className: 'linha trecho' }, el('label', { className: 'campo' }, 'BPM do loop', bpm), el('label', { className: 'campo' }, 'Compassos', compassos), aplicar);
+    return el('div', { className: 'linha trecho' }, el('label', { className: 'campo' }, 'BPM original', bpm), el('label', { className: 'campo' }, 'Compassos', compassos), aplicar);
   }
 
   function campoVirada() {
-    const i = el('input', { type: 'number', step: '0.01', min: '0', inputMode: 'decimal', placeholder: 'vazio = automática', value: atual!.virada?.toFixed(2) ?? '' });
+    const i = el('input', { type: 'number', step: '0.01', min: '0', inputMode: 'decimal', placeholder: 'vazio = feita do loop', value: atual!.virada?.toFixed(2) ?? '' });
     i.onchange = async () => {
       cancelarVirada();
       atual!.virada = i.value === '' ? undefined : Math.max(0, Math.min(Number(i.value) || 0, buffer!.duration - 0.5));
@@ -167,28 +193,21 @@ export function telaLoops(aoTocar: () => void) {
     ouvintes.forEach((f) => f());
     if (!atual || !buffer) return painel.replaceChildren();
     const l = atual;
-    const velocidade = fader({ rotulo: 'Velocidade', min: 0.7, max: 1.3, passo: 0.01, valor: l.velocidade, neutro: 1, horizontal: true,
-      formato: (v) => Math.round(v * 100) + '%', aoMudar: (v) => {
-        if (fonte) {
-          cancelarVirada();
-          const agora = motor.ctx!.currentTime;
-          ancora = { t: agora, pos: ancora.pos + (agora - ancora.t) * l.velocidade };
-          fonte.playbackRate.setValueAtTime(v, agora);
-        }
-        l.velocidade = v;
-        void bib.gravarLoop(l);
-      } });
+    const base = l.bpm ?? 100;
+    const andamento = fader({ rotulo: l.bpm ? 'BPM' : 'Velocidade', min: Math.round(base * 0.7), max: Math.round(base * 1.3), passo: 1,
+      valor: Math.round(base * l.velocidade), neutro: Math.round(base), horizontal: true,
+      formato: (v) => (l.bpm ? v + ' BPM' : v + '%'), aoMudar: (v) => mudarVelocidade(v / base) });
     const vol = fader({ rotulo: 'Volume do loop', min: 0, max: 1, passo: 0.01, valor: volume, neutro: 0.8, horizontal: true,
       formato: (v) => Math.round(v * 100) + '%', aoMudar: (v) => { volume = v; if (ganho) ganho.gain.value = v; } });
     painel.replaceChildren(
       el('p', { className: 'faixa' }, l.nome),
       linha(botao(fonte ? '⏹ Parar loop' : '▶ Tocar loop', () => (fonte ? parar() : tocar(l)), 'grande'),
         botao(motor.ctx && motor.ctx.currentTime < fimVirada ? 'Virada…' : '🥁 Virada', () => virar(), motor.ctx && motor.ctx.currentTime < fimVirada ? 'grande ativo' : 'grande')),
-      velocidade.raiz, vol.raiz,
+      andamento.raiz, vol.raiz,
       el('div', { className: 'linha trecho' }, campo('Começa em (s)', 'inicio'), campo('Termina em (s)', 'fim')),
       porBpm(),
       campoVirada(),
-      el('p', { className: 'nota' }, 'Ajuste começo e fim até a repetição ficar no tempo. Mudar a velocidade muda um pouco o tom.'));
+      el('p', { className: 'nota' }, 'O BPM é descoberto sozinho. Se errar (metade ou dobro, por exemplo), corrija em "BPM original". Mudar o andamento muda um pouco o tom.'));
   }
 
   function desenhar() {
@@ -223,6 +242,7 @@ export function telaLoops(aoTocar: () => void) {
     if (b.duration > LIMITE_S) return avisar('Use um arquivo de até 10 minutos');
     const [inicio, fim] = semSilencio(b.getChannelData(0), b.sampleRate);
     const novo: bib.Loop = { id: bib.novoId(), nome: arquivo.name.replace(/\.[^.]+$/, ''), estilo: estilo.value, inicio, fim, velocidade: 1, blob: arquivo.slice(0, arquivo.size, arquivo.type) };
+    ajustarSozinho(novo, b);
     try {
       await navigator.storage?.persist?.();
       await bib.gravarLoop(novo);
@@ -230,7 +250,7 @@ export function telaLoops(aoTocar: () => void) {
       return avisar('Sem espaço no aparelho para guardar o loop');
     }
     await atualizar();
-    avisar('Loop guardado em ' + novo.estilo);
+    avisar(novo.bpm ? `Loop guardado: ${novo.bpm} BPM` : 'Loop guardado. Não achei o BPM: informe abaixo.');
   }, 'ativo');
 
   void atualizar().catch(() => avisar('Não consegui abrir os loops guardados'));
@@ -240,6 +260,13 @@ export function telaLoops(aoTocar: () => void) {
     get tocando() { return !!fonte; },
     get virando() { return !!motor.ctx && motor.ctx.currentTime < fimVirada; },
     tocar, virar, parar,
+    get bpm() { return atual?.bpm ? Math.round(atual.bpm * atual.velocidade) : undefined; },
+    mudarBpm(passo: number) {
+      if (!atual?.bpm) return;
+      const novo = Math.min(atual.bpm * 1.3, Math.max(atual.bpm * 0.7, Math.round(atual.bpm * atual.velocidade) + passo));
+      mudarVelocidade(novo / atual.bpm);
+      desenharPainel();
+    },
     aoMudar: (f: () => void) => void ouvintes.push(f),
   };
   return { controle, raiz: cartao('Meus loops', el('label', { className: 'campo' }, 'Estilo', estilo), importar, itens, painel), parar: () => { if (fonte) parar(); } };

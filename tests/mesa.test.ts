@@ -6,6 +6,7 @@ import { ESTILOS, VIRADA, notaBaixo, notasAcorde } from '../src/audio/estilos';
 import { Limitador } from '../src/audio/limiter-core';
 import { BANDAS, PRESETS, curva, normalizar } from '../src/audio/presets';
 import { criarPulso } from '../src/ui/pulso';
+import { bpmDoNome, detectarBpm } from '../src/audio/tempo';
 import { reconhecer } from '../src/online/links';
 import { correnteBateria, impedancia, tensaoRms } from '../src/ui/calculos';
 
@@ -150,6 +151,38 @@ describe('virada do loop', () => {
   it('entra no começo do próximo compasso', () => {
     expect(ateProximoCompasso(0.5, 2)).toBeCloseTo(1.5);
     expect(ateProximoCompasso(7.99, 2)).toBeCloseTo(2.01);
+  });
+});
+
+describe('andamento', () => {
+  const batidas = (bpm: number, segundos = 24) => {
+    const taxa = 22050;
+    return Float32Array.from({ length: taxa * segundos }, (_, i) => {
+      const t = (i / taxa) % (60 / bpm);
+      return Math.exp(-t * 20) * Math.sin((2 * Math.PI * 80 * i) / taxa);
+    });
+  };
+  it.each([82, 100, 128])('descobre %i BPM', (bpm) => {
+    expect(detectarBpm(batidas(bpm), 22050)).toBeCloseTo(bpm, 0);
+  });
+  it('não confunde a síncope 3-3-2 com o tempo', () => {
+    const taxa = 22050;
+    const colcheia = 60 / 82 / 2;
+    const d = Float32Array.from({ length: taxa * 30 }, (_, i) => {
+      const s = i / taxa;
+      const passo = Math.floor(s / colcheia);
+      const t = s - passo * colcheia;
+      const forte = [0, 3, 6].includes(passo % 8) ? 1 : 0.25;
+      return forte * Math.exp(-t * 30) * Math.sin((2 * Math.PI * 80 * i) / taxa);
+    });
+    expect(detectarBpm(d, taxa)).toBeCloseTo(82, 0);
+  });
+  it('não inventa BPM no silêncio', () => {
+    expect(detectarBpm(new Float32Array(22050 * 10), 22050)).toBeUndefined();
+  });
+  it('lê o BPM do nome', () => {
+    expect(bpmDoNome('LOOP PISADINHA 82 BPM')).toBe(82);
+    expect(bpmDoNome('videoplayback (1)')).toBeUndefined();
   });
 });
 
