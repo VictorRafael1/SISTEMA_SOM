@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ESTILOS, VIRADA, notaBaixo, notasAcorde } from '../src/audio/estilos';
 import { Limitador } from '../src/audio/limiter-core';
 import { BANDAS, PRESETS, curva, normalizar } from '../src/audio/presets';
 import { criarPulso } from '../src/ui/pulso';
@@ -85,6 +86,21 @@ describe('pulso da mesa', () => {
   });
   it('fica apagado no silêncio', () => {
     expect(criarPulso()(0, 1 / 60)).toBe(0);
+  });
+});
+
+describe('ritmos', () => {
+  it('tem os seis estilos com compassos de 16 passos', () => {
+    expect(Object.keys(ESTILOS)).toEqual(['Forró', 'Piseiro', 'Arrocha', 'Sertanejo', 'Swingueira', 'Pagode']);
+    for (const p of [VIRADA, ...Object.values(ESTILOS).flatMap((e) => [e.A, e.B])]) {
+      for (const linha of Object.values(p)) expect(linha).toHaveLength(16);
+      expect(p.baixo).toMatch(/^[1358.]+$/);
+    }
+  });
+  it('monta baixo e acordes no tom', () => {
+    expect(notaBaixo(0, false, '1')).toBeCloseTo(65.41, 1);
+    expect(notaBaixo(0, false, '8')).toBeCloseTo(130.81, 1);
+    expect(notasAcorde(9, true).map(Math.round)).toEqual([220, 262, 330, 440]);
   });
 });
 

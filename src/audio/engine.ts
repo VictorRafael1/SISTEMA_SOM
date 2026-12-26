@@ -212,6 +212,10 @@ export class Motor {
     buzinaCarreta(this.ctx!, this.canais!.buzina.entrada);
   }
 
+  /** Onde os ritmos entram: passam pelo EQ, limitador e Master. */
+  get entradaRitmo() { return this.barramento!; }
+  ritmoTocando = false;
+
   get onlineLigado() { return !!this.fluxoOnline; }
 
   /** Puxa o som da aba da plataforma para o canal ONLINE e silencia o original. */
@@ -295,7 +299,7 @@ export class Motor {
   }
 
   get tocando() {
-    return !!this.fonteTeste || this.onlineLigado || this.sireneLigada || Object.values(this.decks).some((d) => !d.audio.paused);
+    return this.ritmoTocando || !!this.fonteTeste || this.onlineLigado || this.sireneLigada || Object.values(this.decks).some((d) => !d.audio.paused);
   }
 }
 

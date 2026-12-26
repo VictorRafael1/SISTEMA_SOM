@@ -80,7 +80,7 @@ export function telaVisual(aoRestaurar: () => void) {
         el('label', { className: 'campo' }, 'Cor da mesa', escolha('corMesa', [['branca', 'Branca'], ['preta', 'Preta']])),
         el('label', { className: 'campo' }, 'Luz dos botões', escolha('luzMesa', [['roxo', 'Onda rosa, roxa e azul'], ['tema', 'Cor do tema'], ['arcoiris', 'Arco-íris em movimento'], ['apagada', 'Apagada']]))),
       cartao('Iluminação', linha(marcar('LEDs', 'leds')), el('label', { className: 'campo' }, 'Estilo dos LEDs', estilo), linha(marcar('Strobo na tela', 'strobo')),
-        el('p', { className: 'nota' }, 'As luzes seguem o grave das músicas da mesa. Para acompanharem o som das plataformas, ligue a medição pelo microfone em Ferramentas.')),
+        el('p', { className: 'nota' }, 'As luzes seguem o grave das músicas da mesa. Para acompanharem o som das plataformas, ligue a medição pelo microfone na aba Testes.')),
       cartao('Backup',
         el('p', { className: 'nota' }, 'Guarda presets, ajustes, cores e links. Músicas e imagens não entram no arquivo.'),
         linha(

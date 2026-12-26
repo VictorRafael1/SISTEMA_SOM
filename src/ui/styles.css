@@ -156,3 +156,15 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .fader.h.barra-mesa .trilho { height: 30px; touch-action: none; }
 .fader.h.barra-mesa .trilho::before { top: 11px; height: 8px; border-radius: 4px; background: #111; box-shadow: 0 0 0 1px #8886; }
 .fader.h.barra-mesa .trilho i { width: 14px; height: 26px; top: 2px; left: calc(var(--p) - var(--p) * .18); background: linear-gradient(90deg, #f4f5f7 44%, #333 45% 55%, #c8ccd2 56%); }
+
+/* ritmos */
+.grade { display: grid; gap: 6px; }
+.grade button { min-width: 0; padding: 8px 2px; }
+.grade.tres { grid-template-columns: repeat(3, 1fr); }
+.grade.quatro { grid-template-columns: repeat(4, 1fr); }
+.grade.seis { grid-template-columns: repeat(6, 1fr); }
+.pads button { min-height: 64px; font-size: .78rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pads button:active { background: var(--cor); color: #000; }
+.tempos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tempos i { height: 10px; border-radius: 5px; background: var(--cor); opacity: .15; }
+.tempos i.acesa { opacity: 1; box-shadow: 0 0 8px var(--cor); }

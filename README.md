@@ -8,9 +8,10 @@ App web instalável para celular e tablet, para tocar e equalizar o som do pared
 |---|---|
 | Mesa | Mesa analógica de 6 canais (mic, decks A e B, sirene de polícia, buzina de carreta, plataformas online): ganho, 4 faixas de EQ, mute, LEDs, A ⟷ B, grave e fader principal |
 | EQ | 31 bandas, presets, corte subsônico, passa-baixa, cortes e níveis das vias, modo dividido, limitador |
+| Ritmos | Forró, Piseiro, Arrocha, Sertanejo, Swingueira e Pagode com bateria, baixo e acordes, variações, virada, tom e pads |
 | Músicas | Importar, pastas, playlists, favoritas, busca, enviar para o deck A ou B |
 | Online | YouTube, YouTube Music, Spotify, Deezer e SoundCloud, com links salvos |
-| Ferramentas | Ruído rosa, tom de teste, analisador pelo microfone, cálculo de ohms e bateria |
+| Testes | Ruído rosa, tom de teste, analisador pelo microfone, cálculo de ohms e bateria |
 | Visual | Nome, logo, imagem de fundo, temas, cores, LEDs, strobo e backup |
 | Dicas | Ligação, ajuste de ganho, faixas das vias, energia e segurança |
 
@@ -25,7 +26,7 @@ Em **Visual > Mesa de som** dá para escolher a mesa branca ou preta e a luz dos
 5. Ajuste o EQ e use "Salvar ajuste atual" para guardar.
 
 Dicas: toque duas vezes num controle para voltar ao padrão. Para os LEDs seguirem o som das
-plataformas, ligue "Medir pelo microfone" em Ferramentas.
+plataformas, ligue "Medir pelo microfone" na aba Testes.
 
 ## Rodar no computador
 
@@ -90,7 +91,7 @@ Sem a chave, os botões de busca abrem o site de cada plataforma.
 
 ## Estrutura do projeto
 
-    src/audio/     mesa, equalizador, vias, limitador, analisador
+    src/audio/     mesa, equalizador, vias, limitador, analisador, ritmos
     src/storage/   músicas, ajustes e backup
     src/online/    reconhecimento dos links
     src/ui/        telas e estilo
