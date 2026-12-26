@@ -1,6 +1,6 @@
 import urlLimitador from './limiter.worklet.ts?worker&url';
 import { Processador, dB } from './eq';
-import { ruidoRosa } from './generators';
+import { buzinaCarreta, ruidoRosa, sirenePolicia } from './generators';
 import type { AjusteEq } from './presets';
 
 export type Lado = 'A' | 'B';
@@ -103,7 +103,7 @@ export class Motor {
   private lados?: Record<Lado, GainNode>;
   private canais?: Record<IdCanal, Canal>;
   private fonteMic?: MediaStreamAudioSourceNode;
-  private fontesSirene: OscillatorNode[] = [];
+  private fonteSirene?: AudioBufferSourceNode;
   private fluxoOnline?: MediaStream;
   private fonteOnline?: MediaStreamAudioSourceNode;
   aoMudarOnline: (() => void)[] = [];
@@ -194,37 +194,22 @@ export class Motor {
   ajustar(id: IdCanal) { this.canais?.[id].ajustar(this.controles[id]); }
   medidor(id: IdCanal) { return this.canais?.[id].medidor; }
   get micLigado() { return !!this.fonteMic; }
-  get sireneLigada() { return this.fontesSirene.length > 0; }
+  get sireneLigada() { return !!this.fonteSirene; }
 
   async sirene(ligar: boolean) {
     await this.iniciar();
-    this.fontesSirene.forEach((f) => f.stop());
-    this.fontesSirene = [];
+    this.fonteSirene?.stop();
+    this.fonteSirene = undefined;
     if (!ligar) return;
-    const ctx = this.ctx!;
-    const tom = new OscillatorNode(ctx, { type: 'triangle', frequency: 900 });
-    const vaivem = new OscillatorNode(ctx, { frequency: 0.6 });
-    vaivem.connect(new GainNode(ctx, { gain: 350 })).connect(tom.frequency);
-    tom.connect(new GainNode(ctx, { gain: 0.35 })).connect(this.canais!.sirene.entrada);
-    vaivem.start();
-    tom.start();
-    this.fontesSirene = [tom, vaivem];
+    const fonte = sirenePolicia(this.ctx!);
+    fonte.connect(new GainNode(this.ctx!, { gain: 0.3 })).connect(this.canais!.sirene.entrada);
+    fonte.start();
+    this.fonteSirene = fonte;
   }
 
   async buzina() {
     await this.iniciar();
-    const ctx = this.ctx!;
-    const t = ctx.currentTime;
-    const volume = new GainNode(ctx, { gain: 0 });
-    volume.connect(this.canais!.buzina.entrada);
-    volume.gain.setTargetAtTime(0.18, t, 0.01);
-    volume.gain.setTargetAtTime(0, t + 0.9, 0.05);
-    for (const frequency of [349, 440, 523]) {
-      const o = new OscillatorNode(ctx, { type: 'sawtooth', frequency });
-      o.connect(volume);
-      o.start(t);
-      o.stop(t + 1.2);
-    }
+    buzinaCarreta(this.ctx!, this.canais!.buzina.entrada);
   }
 
   get onlineLigado() { return !!this.fluxoOnline; }

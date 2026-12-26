@@ -8,7 +8,7 @@ import { alternarOnline } from './online-mesa';
 import { criarPulso } from './pulso';
 
 const tempo = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
-const NOMES: Record<IdCanal, string> = { mic: 'MIC', A: 'DECK A', B: 'DECK B', sirene: 'SIRENE', buzina: 'BUZINA', online: 'ONLINE' };
+const NOMES: Record<IdCanal, string> = { mic: 'MIC', A: 'DECK A', B: 'DECK B', sirene: 'POLÍCIA', buzina: 'CARRETA', online: 'ONLINE' };
 type Faixa = 'ganho' | 'agudo' | 'medioAgudo' | 'medioGrave' | 'grave';
 const EQ: [Faixa, string][] = [['agudo', 'HIGH'], ['medioAgudo', 'MID HIGH'], ['medioGrave', 'MID LOW'], ['grave', 'LOW']];
 /** Segmentos do medidor, do topo para baixo (dBFS). */
@@ -231,7 +231,7 @@ export function telaMesa() {
     const deck = motor.decks[ativo];
     const tocando = !deck.audio.paused;
     const texto = tocando ? `${ativo} ${tempo(deck.audio.currentTime)}`
-      : motor.sireneLigada ? 'SIrEnE' : motor.micLigado ? 'MIC' : motor.onlineLigado ? 'OnLInE' : deck.nome ? `${ativo} PAUSA` : '----';
+      : motor.sireneLigada ? 'POLICIA' : motor.micLigado ? 'MIC' : motor.onlineLigado ? 'OnLInE' : deck.nome ? `${ativo} PAUSA` : '----';
     if (visor.textContent !== texto) visor.textContent = texto;
     tocarPausar.textContent = tocando ? '⏸' : '▶';
     colunas.forEach((coluna, i) => {

@@ -6,7 +6,7 @@ App web instalável para celular e tablet, para tocar e equalizar o som do pared
 
 | Tela | O que faz |
 |---|---|
-| Mesa | Mesa analógica de 6 canais (mic, decks A e B, sirene, buzina, plataformas online): ganho, 4 faixas de EQ, mute, LEDs, A ⟷ B, grave e fader principal |
+| Mesa | Mesa analógica de 6 canais (mic, decks A e B, sirene de polícia, buzina de carreta, plataformas online): ganho, 4 faixas de EQ, mute, LEDs, A ⟷ B, grave e fader principal |
 | EQ | 31 bandas, presets, corte subsônico, passa-baixa, cortes e níveis das vias, modo dividido, limitador |
 | Músicas | Importar, pastas, playlists, favoritas, busca, enviar para o deck A ou B |
 | Online | YouTube, YouTube Music, Spotify, Deezer e SoundCloud, com links salvos |
