@@ -11,6 +11,7 @@ App web instalável para celular e tablet, para tocar e equalizar o som do pared
 | Ritmos | Forró, Piseiro, Arrocha, Sertanejo, Swingueira e Pagode com bateria, baixo e acordes, variações, virada, tom e pads |
 | Músicas | Importar, pastas, playlists, favoritas, busca, enviar para o deck A ou B |
 | Online | YouTube, YouTube Music, Spotify, Deezer e SoundCloud, com links salvos |
+| Microfone | Anti-microfonia: corta o grave, filtra o apito e baixa o microfone em silêncio |
 | Testes | Ruído rosa, tom de teste, analisador pelo microfone, cálculo de ohms e bateria |
 | Visual | Nome, logo, imagem de fundo, temas, cores, LEDs, strobo e backup |
 | Dicas | Ligação, ajuste de ganho, faixas das vias, energia e segurança |
@@ -20,9 +21,9 @@ Em **Visual > Mesa de som** dá para escolher a mesa branca ou preta e a luz dos
 Os ritmos usam gravações de instrumentos reais em domínio público (veja `public/sons/LICENCA.txt`).
 
 **Meus loops** (aba Ritmos): importe arquivos de bateria que você gravou ou tem permissão para usar
-(MP3, WAV, M4A ou MP4), ajuste começo e fim (ou use o botão de BPM) e toque em repetição pela mesa.
+(MP3, WAV, M4A ou MP4, até 40 MB e 20 minutos; de arquivos longos fica guardado só um trecho), ajuste começo e fim (ou use o botão de BPM) e toque em repetição pela mesa.
 O BPM é descoberto ao importar e pode ser corrigido ou alterado. A **Virada** só toca quando você aperta,
-no começo do próximo compasso.
+no ponto certo do compasso e termina junto com ele (arquivos importados entram no próximo compasso).
 Em cada base dá para importar um arquivo para a **Virada 1, 2 e 3** (grave no mesmo BPM da base).
 Sem arquivo, a virada é montada com pedaços do próprio loop.
 

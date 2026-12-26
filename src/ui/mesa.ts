@@ -53,6 +53,22 @@ function entradas() {
   return botoes;
 }
 
+/** Liga e desliga o anti-microfonia e mostra o que está sendo cortado. */
+function painelMicrofone() {
+  const marca = el('input', { type: 'checkbox', checked: motor.usarAntiApito });
+  const estado = el('small', {}, '');
+  const mostrar = () => {
+    const f = motor.apitosCortados;
+    estado.textContent = !marca.checked ? 'Desligado' : f.length ? 'Cortando: ' + f.join(', ') + ' Hz' : 'Nenhum apito cortado';
+  };
+  marca.onchange = () => { motor.antiMicrofonia(marca.checked); mostrar(); };
+  motor.aoCortarApito = mostrar;
+  mostrar();
+  return cartao('Microfone', el('label', { className: 'linha' }, marca, 'Anti-microfonia'), estado,
+    linha(botao('Zerar filtros', () => motor.zerarApitos())),
+    el('p', { className: 'nota' }, 'Deixe o microfone atrás das caixas, fale bem perto dele e suba o volume devagar. Desligue o anti-microfonia para instrumentos.'));
+}
+
 function tiraCanal(id: IdCanal, numero: number) {
   const c: ControlesCanal = motor.controles[id];
   const mudar = () => motor.ajustar(id);
@@ -174,6 +190,7 @@ export function telaMesa() {
 
   const raiz = el('div', {}, mesa,
     el('p', { className: 'nota' }, 'Toque num conector para acionar a entrada. Arraste os botões para cima ou para baixo; dois toques voltam ao padrão.'),
+    painelMicrofone(),
     el('div', { className: 'decks' }, painelDeck('A'), painelDeck('B')));
 
   const amostras = new Float32Array(1024);

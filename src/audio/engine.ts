@@ -1,3 +1,4 @@
+import { AntiMicrofonia } from './antimicrofonia';
 import urlLimitador from './limiter.worklet.ts?worker&url';
 import { Processador, dB } from './eq';
 import { buzinaCarreta, ruidoRosa, sirenePolicia } from './generators';
@@ -103,6 +104,9 @@ export class Motor {
   private lados?: Record<Lado, GainNode>;
   private canais?: Record<IdCanal, Canal>;
   private fonteMic?: MediaStreamAudioSourceNode;
+  private antiApito?: AntiMicrofonia;
+  usarAntiApito = true;
+  aoCortarApito: () => void = () => {};
   private fonteSirene?: AudioBufferSourceNode;
   private fluxoOnline?: MediaStream;
   private fonteOnline?: MediaStreamAudioSourceNode;
@@ -193,6 +197,12 @@ export class Motor {
 
   ajustar(id: IdCanal) { this.canais?.[id].ajustar(this.controles[id]); }
   medidor(id: IdCanal) { return this.canais?.[id].medidor; }
+  get apitosCortados() { return this.antiApito?.frequencias ?? []; }
+  antiMicrofonia(ligar: boolean) {
+    this.usarAntiApito = ligar;
+    this.antiApito?.usar(ligar);
+  }
+  zerarApitos() { this.antiApito?.zerar(); }
   get micLigado() { return !!this.fonteMic; }
   get sireneLigada() { return !!this.fonteSirene; }
 
@@ -257,6 +267,7 @@ export class Motor {
     if (!ligar) {
       this.fluxoMic?.getTracks().forEach((t) => t.stop());
       this.fonteMic?.disconnect();
+      this.antiApito?.parar();
       this.fonteMic = this.fluxoMic = undefined;
       tipoDeSessao('playback');
       return;
@@ -265,7 +276,14 @@ export class Motor {
     tipoDeSessao('play-and-record');
     this.fluxoMic = await this.pedirMic();
     this.fonteMic = this.ctx!.createMediaStreamSource(this.fluxoMic);
-    this.fonteMic.connect(this.canais!.mic.entrada);
+    if (!this.antiApito) {
+      this.antiApito = new AntiMicrofonia(this.ctx!);
+      this.antiApito.saida.connect(this.canais!.mic.entrada);
+      this.antiApito.aoCortar = () => this.aoCortarApito();
+    }
+    this.antiApito.usar(this.usarAntiApito);
+    this.antiApito.iniciar();
+    this.fonteMic.connect(this.antiApito.entrada);
   }
 
   /** Microfone só para medir: não vai para a saída. */

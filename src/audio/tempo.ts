@@ -39,21 +39,25 @@ export function detectarBpm(dados: Float32Array, taxa: number): number | undefin
   const maxima = Math.max(0, ...picos.map((l) => forca[l]));
   const menorBatida = picos.find((l) => forca[l] >= maxima * 0.6);
   if (!menorBatida) return;
+  // em batida muito repetida o primeiro pico forte pode ser o compasso inteiro: divide até virar um tempo
+  let unidade = menorBatida;
+  while ((60 * 200) / unidade < 60) unidade /= 2;
   // 2) o tempo é essa batida vezes 1, 2, 4 ou 8 (nunca 3, que é só a síncope)
   let melhor = 0;
   let nota = -Infinity;
   for (const vezes of [1, 2, 4, 8]) {
-    const bpm = (60 * 200) / (menorBatida * vezes);
+    const bpm = (60 * 200) / (unidade * vezes);
     if (bpm < 60 || bpm > 190) continue;
     const preferencia = -Math.abs(Math.log2(bpm / 105));
-    if (preferencia > nota) { nota = preferencia; melhor = menorBatida * vezes; }
+    if (preferencia > nota) { nota = preferencia; melhor = unidade * vezes; }
   }
   if (!melhor) return;
   // 3) afina medindo um intervalo longo, que tem mais precisão
   let vezes = 8;
   while (vezes > 1 && melhor * vezes + 6 >= quadros / 2) vezes /= 2;
-  let longo = melhor * vezes;
-  for (let l = melhor * vezes - 5; l <= melhor * vezes + 5; l++) if (r(l) > r(longo)) longo = l;
+  const alvo = Math.round(melhor * vezes);
+  let longo = alvo;
+  for (let l = alvo - 5; l <= alvo + 5; l++) if (r(l) > r(longo)) longo = l;
   const bpm = (60 * 200 * vezes) / longo;
   // loops costumam ter BPM inteiro
   return Math.abs(bpm - Math.round(bpm)) < 0.7 ? Math.round(bpm) : Math.round(bpm * 10) / 10;

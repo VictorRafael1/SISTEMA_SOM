@@ -1,7 +1,8 @@
+import { acharMicrofonia } from '../src/audio/antimicrofonia';
 /// <reference types="vite/client" />
 import sons from '../src/audio/sons.json';
 import { describe, expect, it } from 'vitest';
-import { ateProximoCompasso, planoVirada, encaixarVirada, duracaoCompassos, limitarTrecho, semSilencio } from '../src/audio/corte';
+import { ateProximoCompasso, planoVirada, compassoDaVirada, encaixarVirada, paraWav, duracaoCompassos, limitarTrecho, semSilencio } from '../src/audio/corte';
 import { ESTILOS, VIRADA, notaBaixo, notasAcorde } from '../src/audio/estilos';
 import { Limitador } from '../src/audio/limiter-core';
 import { BANDAS, PRESETS, curva, normalizar } from '../src/audio/presets';
@@ -139,14 +140,18 @@ describe('corte dos loops', () => {
 });
 
 describe('virada do loop', () => {
-  it('preenche exatamente um compasso, sem sobras', () => {
-    const plano = planoVirada(2);
-    let t = 0;
-    for (const p of plano) { expect(p.em).toBeCloseTo(t); t += p.dura; }
-    expect(t).toBeCloseTo(2);
+  it('as três viradas caem só nas subdivisões do compasso e vão até o fim dele', () => {
+    for (const tipo of [1, 2, 3]) {
+      const golpes = planoVirada(2, tipo);
+      for (const g of golpes) expect((g.em * 8) % 1).toBeCloseTo(0);
+      expect(golpes.some((g) => g.em === 1.875)).toBe(true);
+    }
   });
-  it('as três viradas preenchem um compasso', () => {
-    for (const tipo of [1, 2, 3]) expect(planoVirada(2, tipo).reduce((s, p) => s + p.dura, 0)).toBeCloseTo(2);
+  it('a virada toca inteira, neste compasso ou no próximo', () => {
+    expect(compassoDaVirada(0.2, 2, 1)).toBe(0); // ainda não chegou no 3º tempo
+    expect(compassoDaVirada(3.2, 2, 1)).toBe(4); // já passou
+    expect(compassoDaVirada(3.2, 2, 1.5)).toBe(2);
+    expect(compassoDaVirada(2.5, 2, 0)).toBe(4);
   });
   it('encaixa o arquivo de virada no compasso', () => {
     expect(encaixarVirada(2, 2)).toEqual({ atraso: 0, toca: 2, dura: 2 });
@@ -183,6 +188,21 @@ describe('andamento', () => {
     });
     expect(detectarBpm(d, taxa)).toBeCloseTo(82, 0);
   });
+  it('acha o BPM quando só o compasso inteiro se repete com força', () => {
+    const taxa = 22050;
+    const compasso = 240 / 115;
+    const batidas = [0, 0.11, 0.3, 0.52, 0.61, 0.83]; // posições irregulares dentro do compasso
+    const d = Float32Array.from({ length: taxa * 40 }, (_, i) => {
+      const s = (i / taxa) % compasso;
+      const ultima = batidas.map((b) => s - b * compasso).filter((x) => x >= 0);
+      return Math.exp(-Math.min(...ultima) * 40) * Math.sin((2 * Math.PI * 80 * i) / taxa);
+    });
+    expect(detectarBpm(d, taxa)).toBeCloseTo(115, 0);
+  });
+  it('grava o trecho em WAV', () => {
+    const v = new DataView(paraWav([new Float32Array([0, 1, -1])], 8000));
+    expect([v.byteLength, v.getUint32(24, true), v.getInt16(46, true)]).toEqual([50, 8000, 32767]);
+  });
   it('não inventa BPM no silêncio', () => {
     expect(detectarBpm(new Float32Array(22050 * 10), 22050)).toBeUndefined();
   });
@@ -199,4 +219,15 @@ describe('calculadora', () => {
     expect(tensaoRms(100, 4)).toBe(20);
     expect(correnteBateria(882)).toBeCloseTo(100, 0);
   });
+});
+
+describe('anti-microfonia', () => {
+  const espectro = (picos: [number, number][]) => {
+    const d = new Float32Array(2048).fill(-90);
+    for (const [i, v] of picos) { d[i - 1] = v - 6; d[i] = v; d[i + 1] = v - 6; }
+    return d;
+  };
+  it('acha um apito isolado', () => expect(acharMicrofonia(espectro([[100, -15]]), 11.72)).toBeCloseTo(1172, 0));
+  it('não confunde com voz, que tem harmônicos', () => expect(acharMicrofonia(espectro([[30, -15], [60, -22], [90, -28]]), 11.72)).toBeUndefined());
+  it('ignora som baixo', () => expect(acharMicrofonia(espectro([[100, -60]]), 11.72)).toBeUndefined());
 });

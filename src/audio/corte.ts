@@ -13,25 +13,34 @@ export const duracaoCompassos = (bpm: number, compassos: number) => (compassos *
 export interface Pedaco { em: number; de: number; dura: number; volume: number; }
 
 /**
- * Virada montada com pedaços do próprio loop, em um compasso de duração `c`:
- * dois tempos normais, um repetindo a batida do 2º tempo em colcheias e um em semicolcheias, crescendo.
- * `em` é quando tocar dentro do compasso; `de`, de onde tirar dentro do 1º compasso do loop.
+ * Virada montada com golpes do próprio loop, sempre nas 16 subdivisões do compasso de duração `c`.
+ * A base continua tocando por baixo, para o ritmo não se perder. O bumbo é tirado do 3º tempo
+ * e a caixa, do 2º tempo do 1º compasso do loop.
+ * `em` é quando tocar dentro do compasso (`c` = 1º tempo do compasso seguinte); `de`, de onde tirar.
  */
 export function planoVirada(c: number, tipo = 1): Pedaco[] {
   const p = c / 16;
-  const pedaco = (passo: number, de: number, passos: number, volume = 1): Pedaco => ({ em: passo * p, de: de * p, dura: passos * p, volume });
-  // 2: curta, só o último tempo muda
-  if (tipo === 2) return [pedaco(0, 0, 12), pedaco(12, 4, 1, 0.8), pedaco(13, 4, 1, 0.9), pedaco(14, 0, 1, 1), pedaco(15, 4, 1, 1.1)];
-  // 3: cheia, o compasso todo picado entre a batida do 1º e a do 2º tempo
-  if (tipo === 3) return [
-    pedaco(0, 0, 3), pedaco(3, 0, 3), pedaco(6, 4, 2), pedaco(8, 0, 2), pedaco(10, 4, 2),
-    ...[0, 1, 2, 3].map((i) => pedaco(12 + i, i < 2 ? 0 : 4, 1, 0.8 + i * 0.1)),
+  const golpe = (passo: number, de: number, volume: number, passos = 1): Pedaco => ({ em: passo * p, de: de * p, dura: passos * p, volume });
+  const bumbo = (passo: number, passos = 1) => golpe(passo, 8, 1, passos);
+  const caixa = (passo: number, volume: number, passos = 1) => golpe(passo, 4, volume, passos);
+  const rufo = [caixa(12, 0.7), caixa(13, 0.8), caixa(14, 0.9), caixa(15, 1)];
+  if (tipo === 2) return rufo; // curta: só o último tempo
+  if (tipo === 3) return [ // cheia: o compasso todo e acento na volta
+    bumbo(0, 2), caixa(2, 0.7, 2), caixa(4, 0.8, 2), caixa(6, 0.8, 2),
+    bumbo(8), caixa(9, 0.6), caixa(10, 0.7), caixa(11, 0.8),
+    bumbo(12), caixa(13, 0.8), caixa(14, 0.9), caixa(15, 1),
+    golpe(16, 12, 1, 2),
   ];
-  return [
-    pedaco(0, 0, 8),
-    pedaco(8, 4, 2, 0.85), pedaco(10, 4, 2, 0.95),
-    pedaco(12, 4, 1, 0.75), pedaco(13, 4, 1, 0.85), pedaco(14, 4, 1, 0.95), pedaco(15, 4, 1, 1.1),
-  ];
+  return [bumbo(8, 2), caixa(10, 0.8, 2), ...rufo]; // meio compasso
+}
+
+/**
+ * Cada virada tem o seu ponto de entrada no compasso (`comeco`) e toca inteira.
+ * Se esse ponto já passou, fica para o compasso seguinte.
+ */
+export function compassoDaVirada(posicao: number, compasso: number, comeco: number, folga = 0.06): number {
+  const inicio = Math.floor(posicao / compasso) * compasso;
+  return posicao + folga <= inicio + comeco ? inicio : inicio + compasso;
 }
 
 /** Quanto falta (no áudio do loop) até o próximo compasso, com uma folga para agendar. */
@@ -56,4 +65,18 @@ export function encaixarVirada(len: number, compasso: number): { atraso: number;
   const tempo = compasso / 4;
   const atraso = Math.max(0, Math.floor((dura - len) / tempo + 0.15)) * tempo;
   return { atraso, toca: Math.min(len, dura - atraso), dura };
+}
+
+/** Grava um trecho em WAV de 16 bits, para guardar só a parte usada de um arquivo longo. */
+export function paraWav(canais: Float32Array[], taxa: number): ArrayBuffer {
+  const n = canais[0].length;
+  const c = canais.length;
+  const v = new DataView(new ArrayBuffer(44 + n * c * 2));
+  const texto = (em: number, t: string) => [...t].forEach((x, i) => v.setUint8(em + i, x.charCodeAt(0)));
+  texto(0, 'RIFF'); v.setUint32(4, 36 + n * c * 2, true); texto(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, c, true); v.setUint32(24, taxa, true);
+  v.setUint32(28, taxa * c * 2, true); v.setUint16(32, c * 2, true); v.setUint16(34, 16, true);
+  texto(36, 'data'); v.setUint32(40, n * c * 2, true);
+  for (let i = 0; i < n; i++) for (let k = 0; k < c; k++) v.setInt16(44 + (i * c + k) * 2, Math.round(Math.max(-1, Math.min(1, canais[k][i])) * 32767), true);
+  return v.buffer;
 }

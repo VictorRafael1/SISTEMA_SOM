@@ -1,5 +1,5 @@
 import { motor } from '../audio/engine';
-import { ateProximoCompasso, duracaoCompassos, encaixarVirada, limitarTrecho, planoVirada, semSilencio } from '../audio/corte';
+import { ateProximoCompasso, duracaoCompassos, encaixarVirada, compassoDaVirada, limitarTrecho, paraWav, planoVirada, semSilencio } from '../audio/corte';
 import { ESTILOS } from '../audio/estilos';
 import { bpmDoNome, detectarBpm } from '../audio/tempo';
 import * as bib from '../storage/library';
@@ -7,7 +7,8 @@ import { avisar, botao, cartao, el, escolherArquivo, linha } from './dom';
 import { fader } from './fader';
 
 const LIMITE_MB = 40;
-const LIMITE_S = 600;
+const LIMITE_S = 1200;
+const LONGO_S = 120; // acima disso, guarda só um pedaço
 
 interface Trecho { buffer: AudioBuffer; inicio: number; fim: number; }
 
@@ -21,6 +22,18 @@ function ajustarSozinho(l: bib.Loop, b: AudioBuffer) {
   const curto = b.duration <= 30;
   const n = curto ? Math.max(1, Math.round((l.fim - l.inicio) / compasso)) : 4;
   [l.inicio, l.fim] = limitarTrecho(l.inicio, l.inicio + n * compasso, b.duration);
+}
+
+/** De um arquivo longo (vídeo com a batida repetida) guarda só 16 compassos, para abrir rápido no tablet. */
+function encurtar(l: bib.Loop, b: AudioBuffer) {
+  const compasso = l.bpm ? duracaoCompassos(l.bpm, 1) : 0;
+  const de = l.inicio + 2 * compasso; // pula a entrada
+  const ate = Math.min(b.duration, de + (compasso ? 16 * compasso : 60));
+  const [i0, i1] = [Math.round(de * b.sampleRate), Math.round(ate * b.sampleRate)];
+  const canais = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, c) => b.getChannelData(c).subarray(i0, i1));
+  l.blob = new Blob([paraWav(canais, b.sampleRate)], { type: 'audio/wav' });
+  l.inicio = 0;
+  l.fim = compasso ? 4 * compasso : (i1 - i0) / b.sampleRate;
 }
 
 export function telaLoops(aoTocar: () => void) {
@@ -42,7 +55,7 @@ export function telaLoops(aoTocar: () => void) {
   const ouvintes: (() => void)[] = [];
   const itens = el('ul', { className: 'musicas' });
   const painel = el('div', { className: 'painel-loop' });
-  const estilo = el('select', { ariaLabel: 'Estilo do loop' }, ...[...Object.keys(ESTILOS), 'Outro'].map((n) => new Option(n, n)));
+  const estilo = el('select', { ariaLabel: 'Estilo do loop' }, ...[...Object.keys(ESTILOS), 'Seresta', 'Outro'].map((n) => new Option(n, n)));
 
   const decodificar = async (blob: Blob) => motor.ctx!.decodeAudioData(await blob.arrayBuffer());
 
@@ -69,21 +82,33 @@ export function telaLoops(aoTocar: () => void) {
     const v = atual.velocidade;
     const compasso = duracaoCompassos(atual.bpm, 1);
     const posicao = Math.max(0, ancora.pos + (agora - ancora.t) * v);
-    const t = agora + ateProximoCompasso(posicao, compasso) / v;
     const propria = gravadas[tipo - 1];
-    // arquivo importado; senão, a virada marcada na base; senão, montada com o próprio loop
-    const encaixe = propria ? encaixarVirada(propria.fim - propria.inicio, compasso) : { atraso: 0, toca: compasso, dura: compasso };
-    const dura = encaixe.dura / v;
-    const entra = t + encaixe.atraso / v;
+    const marcada = !propria && tipo === 1 && atual.virada !== undefined;
+    let t: number; // início do compasso da virada, no relógio do áudio
+    let dura = compasso / v;
+    let entra: number; // quando a base muda de volume
+    let base = 0;
+    let plano: { em: number; de: number; dura: number; volume: number }[];
+    if (propria || marcada) {
+      // gravação pronta: substitui a base a partir do próximo compasso
+      t = agora + ateProximoCompasso(posicao, compasso) / v;
+      const encaixe = propria ? encaixarVirada(propria.fim - propria.inicio, compasso) : { atraso: 0, toca: compasso, dura: compasso };
+      dura = encaixe.dura / v;
+      entra = t + encaixe.atraso / v;
+      plano = [{ em: encaixe.atraso, de: propria ? propria.inicio : atual.virada!, dura: encaixe.toca, volume: 1 }];
+    } else {
+      // virada do próprio loop: a base segue (mais baixa) e os golpes entram por cima
+      const golpes = planoVirada(compasso, tipo);
+      const inicioCompasso = compassoDaVirada(posicao, compasso, golpes[0].em);
+      t = agora + (inicioCompasso - posicao) / v;
+      entra = t + golpes[0].em / v;
+      base = 0.55;
+      plano = golpes.map((p) => ({ ...p, de: atual!.inicio + p.de }));
+    }
     corte.gain.setValueAtTime(1, entra - 0.005);
-    corte.gain.linearRampToValueAtTime(0, entra);
-    corte.gain.setValueAtTime(0, t + dura - 0.005);
+    corte.gain.linearRampToValueAtTime(base, entra);
+    corte.gain.setValueAtTime(base, t + dura - 0.005);
     corte.gain.linearRampToValueAtTime(1, t + dura);
-    const plano = propria
-      ? [{ em: encaixe.atraso, de: propria.inicio, dura: encaixe.toca, volume: 1 }]
-      : (atual.virada !== undefined && tipo === 1
-        ? [{ em: 0, de: atual.virada - atual.inicio, dura: compasso, volume: 1 }]
-        : planoVirada(compasso, tipo)).map((p) => ({ ...p, de: atual!.inicio + p.de }));
     for (const p of plano) {
       const f = new AudioBufferSourceNode(motor.ctx!, { buffer: propria?.buffer ?? buffer, playbackRate: v });
       const g = new GainNode(motor.ctx!, { gain: 0 });
@@ -293,10 +318,11 @@ export function telaLoops(aoTocar: () => void) {
     avisar('Lendo o arquivo…');
     let b: AudioBuffer;
     try { b = await decodificar(arquivo); } catch { return avisar('Não consegui ler o áudio deste arquivo'); }
-    if (b.duration > LIMITE_S) return avisar('Use um arquivo de até 10 minutos');
+    if (b.duration > LIMITE_S) return avisar('Use um arquivo de até 20 minutos');
     const [inicio, fim] = semSilencio(b.getChannelData(0), b.sampleRate);
     const novo: bib.Loop = { id: bib.novoId(), nome: arquivo.name.replace(/\.[^.]+$/, ''), estilo: estilo.value, inicio, fim, velocidade: 1, blob: arquivo.slice(0, arquivo.size, arquivo.type) };
     ajustarSozinho(novo, b);
+    if (b.duration > LONGO_S) encurtar(novo, b);
     try {
       await navigator.storage?.persist?.();
       await bib.gravarLoop(novo);
