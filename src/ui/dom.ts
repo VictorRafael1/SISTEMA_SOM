@@ -27,9 +27,12 @@ export function avisar(texto: string) {
   temporizador = window.setTimeout(() => a.classList.remove('visivel'), 4000);
 }
 
-export function escolherArquivo(aceita: string, varios = false): Promise<File[]> {
+/** Nem todo navegador de celular deixa escolher uma pasta. */
+export const podeEscolherPasta = () => 'webkitdirectory' in document.createElement('input');
+
+export function escolherArquivo(aceita: string, varios = false, pasta = false): Promise<File[]> {
   return new Promise((ok) => {
-    const i = el('input', { type: 'file', accept: aceita, multiple: varios });
+    const i = el('input', { type: 'file', accept: aceita, multiple: varios, webkitdirectory: pasta });
     i.onchange = () => ok([...(i.files ?? [])]);
     i.click();
   });

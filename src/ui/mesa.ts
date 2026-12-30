@@ -1,7 +1,7 @@
 import { CANAIS, motor, type ControlesCanal, type IdCanal, type Lado } from '../audio/engine';
 import { novoId } from '../storage/library';
 import { dados, salvar } from '../storage/settings';
-import { avisar, botao, cartao, el, escolherArquivo, linha } from './dom';
+import { avisar, botao, cartao, el, escolherArquivo, linha, podeEscolherPasta } from './dom';
 import { fader } from './fader';
 import { knob } from './knob';
 import { alternarOnline } from './online-mesa';
@@ -16,10 +16,15 @@ const SEGMENTOS = [-1, -6, -12, -18, -26, -36];
 /** Escala do fader principal: o ganho é v², então v = 10^(dB/40). */
 const ESCALA = [0, -5, -10, -20, -30, -40];
 
-async function abrirArquivo(lado: Lado) {
+async function abrirArquivo(lado: Lado, pasta = false) {
   void motor.iniciar();
-  const arquivos = await escolherArquivo('audio/*', true);
-  if (arquivos.length) motor.decks[lado].carregar(arquivos.map((a) => ({ id: novoId(), nome: a.name, blob: a })));
+  const escolhidos = await escolherArquivo('audio/*', true, pasta);
+  // uma pasta pode trazer capas e outros arquivos junto
+  const musicas = escolhidos.filter((a) => a.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|opus|flac|aac)$/i.test(a.name));
+  if (!musicas.length) return escolhidos.length ? avisar('Não achei músicas nessa escolha') : undefined;
+  musicas.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, 'pt-BR', { numeric: true }));
+  motor.decks[lado].carregar(musicas.map((a) => ({ id: novoId(), nome: a.name, blob: a })));
+  if (musicas.length > 1) avisar(`${musicas.length} músicas no deck ${lado}`);
 }
 
 /** Conector do topo da mesa: é o botão que aciona a fonte do canal. */
@@ -133,7 +138,8 @@ function painelDeck(lado: Lado) {
   deck.aoMudar();
 
   return cartao('Deck ' + lado, nome, posicao, relogio,
-    linha(botao('⏮', () => deck.pular(-1)), tocar, botao('⏭', () => deck.pular(1)), repetir, botao('Abrir arquivo', () => abrirArquivo(lado))));
+    linha(botao('⏮', () => deck.pular(-1)), tocar, botao('⏭', () => deck.pular(1)), repetir, botao('Abrir músicas', () => abrirArquivo(lado)),
+      podeEscolherPasta() ? botao('Abrir pasta', () => abrirArquivo(lado, true)) : null));
 }
 
 export function telaMesa() {
