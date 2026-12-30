@@ -1,7 +1,7 @@
 import { el } from './dom';
 
 export interface OpcoesKnob {
-  rotulo: string; cor: 'vermelho' | 'azul' | 'branco'; min: number; max: number; passo: number; valor: number; neutro: number;
+  rotulo: string; cor: 'vermelho' | 'azul'; min: number; max: number; passo: number; valor: number; neutro: number;
   formato: (v: number) => string; aoMudar: (v: number) => void;
 }
 
