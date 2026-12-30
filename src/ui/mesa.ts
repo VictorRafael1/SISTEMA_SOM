@@ -3,7 +3,6 @@ import { novoId } from '../storage/library';
 import { dados, salvar } from '../storage/settings';
 import { avisar, botao, cartao, el, escolherArquivo, linha, podeEscolherPasta } from './dom';
 import { fader } from './fader';
-import { knob } from './knob';
 import { alternarOnline } from './online-mesa';
 import { criarPulso } from './pulso';
 
@@ -77,13 +76,15 @@ function painelMicrofone() {
 function tiraCanal(id: IdCanal, numero: number) {
   const c: ControlesCanal = motor.controles[id];
   const mudar = () => motor.ajustar(id);
-  const botaoEq = (chave: Faixa, rotulo: string, cor: 'vermelho' | 'azul', limite: number) => {
-    const k = knob({
-      rotulo: `${rotulo} ${NOMES[id]}`, cor, min: -limite, max: limite, passo: 0.5, valor: c[chave], neutro: 0,
+  const barraEq = (chave: Faixa, rotulo: string, cor: 'vermelho' | 'azul', limite: number) => {
+    const f = fader({
+      rotulo: rotulo.toUpperCase().replace('GANHO', 'GAIN').replace('MID HIGH', 'MID HI').replace('MID LOW', 'MID LO'),
+      min: -limite, max: limite, passo: 0.5, valor: c[chave], neutro: 0, horizontal: true, seguro: true,
       formato: (v) => (v > 0 ? '+' : '') + v + ' dB', aoMudar: (v) => { c[chave] = v; mudar(); },
     });
-    k.dataset.nome = rotulo.toUpperCase().replace('GANHO', 'GAIN').replace('MID HIGH', 'MID HI').replace('MID LOW', 'MID LO');
-    return k;
+    f.raiz.classList.add('eq', cor);
+    f.raiz.querySelector('.trilho')!.setAttribute('aria-label', `${rotulo} ${NOMES[id]}`);
+    return f.raiz;
   };
   const nivel = fader({ rotulo: 'LEVEL', min: 0, max: 10, passo: 0.1, valor: c.volume * 10, neutro: 8,
     formato: (v) => v.toFixed(1), aoMudar: (v) => { c.volume = v / 10; mudar(); } });
@@ -98,13 +99,13 @@ function tiraCanal(id: IdCanal, numero: number) {
   const clip = el('i', { className: 'luz vermelha' });
   const sinal = el('i', { className: 'luz verde' });
   const raiz = el('div', { className: 'canal' },
-    botaoEq('ganho', 'Ganho', 'vermelho', 12),
-    ...EQ.map(([chave, rotulo]) => botaoEq(chave, rotulo, 'azul', 15)),
+    barraEq('ganho', 'Ganho', 'vermelho', 12),
+    ...EQ.map(([chave, rotulo]) => barraEq(chave, rotulo, 'azul', 15)),
     el('div', { className: 'estado' }, mudo, el('span', {}, clip, sinal)),
     nivel.raiz,
     el('b', {}, String(numero)));
-  // os botões giratórios formam a coluna de luz
-  const coluna = [...raiz.querySelectorAll<HTMLElement>('.knob')];
+  // as barras de cima formam a coluna de luz
+  const coluna = [...raiz.querySelectorAll<HTMLElement>('.fader.eq')];
   return { raiz, id, clip, sinal, coluna };
 }
 
@@ -196,7 +197,7 @@ export function telaMesa() {
         el('div', { className: 'saida' }, el('div', {}, medidor, el('small', {}, 'L  R'), el('span', { className: 'lim' }, limitando, 'LIMIT')), master.raiz))));
 
   const raiz = el('div', {}, mesa,
-    el('p', { className: 'nota' }, 'Toque num conector para acionar a entrada. Arraste os botões e as barras de volume para cima ou para baixo; dois toques voltam ao padrão.'),
+    el('p', { className: 'nota' }, 'Toque num conector para acionar a entrada. Arraste as barras de cima para os lados e as de volume para cima ou para baixo; dois toques voltam ao padrão.'),
     painelMicrofone(),
     el('div', { className: 'decks' }, painelDeck('A'), painelDeck('B')));
 

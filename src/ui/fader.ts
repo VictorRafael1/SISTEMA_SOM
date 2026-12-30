@@ -2,7 +2,9 @@ import { el } from './dom';
 
 export interface OpcoesFader {
   rotulo: string; min: number; max: number; passo: number; valor: number; neutro?: number;
-  horizontal?: boolean; formato?: (v: number) => string; aoMudar: (v: number) => void;
+  horizontal?: boolean;
+  /** Não muda no primeiro toque, para dar para rolar a tela por cima do controle. */
+  seguro?: boolean; formato?: (v: number) => string; aoMudar: (v: number) => void;
 }
 
 /** Controle deslizante próprio para toque. Toque duplo volta ao neutro. */
@@ -33,14 +35,26 @@ export function fader(o: OpcoesFader) {
   };
 
   let ultimo = 0;
+  let inicioX = 0;
+  let arrastando = false;
   trilho.addEventListener('pointerdown', (e) => {
+    // impede o navegador de selecionar texto ou arrastar a página no lugar do controle
+    if (!o.seguro) e.preventDefault();
     trilho.setPointerCapture(e.pointerId);
-    if (e.timeStamp - ultimo < 300) definir(o.neutro ?? o.valor);
-    else doPonteiro(e);
+    inicioX = e.clientX;
+    arrastando = !o.seguro;
+    if (e.timeStamp - ultimo < 300) { definir(o.neutro ?? o.valor); arrastando = false; }
+    else if (arrastando) doPonteiro(e);
     ultimo = e.timeStamp;
   });
   trilho.addEventListener('pointermove', (e) => {
-    if (trilho.hasPointerCapture(e.pointerId) && e.timeStamp - ultimo > 40) doPonteiro(e);
+    if (!trilho.hasPointerCapture(e.pointerId) || e.timeStamp - ultimo <= 40) return;
+    arrastando ||= Math.abs(e.clientX - inicioX) > 4;
+    if (arrastando) doPonteiro(e);
+  });
+  // no modo seguro, um toque sem arrastar vale quando o dedo sai
+  trilho.addEventListener('pointerup', (e) => {
+    if (o.seguro && !arrastando && e.timeStamp - ultimo < 300) doPonteiro(e);
   });
   trilho.addEventListener('keydown', (e) => {
     const d = e.key === 'ArrowUp' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowLeft' ? -1 : 0;

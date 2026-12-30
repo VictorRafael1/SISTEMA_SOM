@@ -77,22 +77,22 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .conector.ligado i { box-shadow: 0 0 0 2px var(--cor), 0 0 10px var(--cor); }
 .conector.ligado span { color: var(--cor); }
 .mesa-corpo { display: flex; gap: 3px; }
-.canal .knob[data-nome]::after { content: attr(data-nome); position: absolute; top: 100%; left: 50%; translate: -50% 1px; white-space: nowrap; pointer-events: none; opacity: .75; }
 /* volume de cada canal em barra */
 .canal .fader.nivel { flex: none; width: 100%; min-width: 0; gap: 3px; font-size: inherit; }
 .canal .fader.nivel .trilho { width: 100%; height: 110px; touch-action: none; }
 .canal .fader.nivel .trilho::before { left: calc(50% - 3px); width: 6px; border-radius: 3px; background: #000; box-shadow: 0 0 0 1px #8886; }
-.canal .fader.nivel .trilho i { left: calc(50% - 13px); width: 26px; height: 18px; bottom: calc(var(--p) - var(--p) / 100 * 18px); background: linear-gradient(#f4f5f7 42%, #333 43% 57%, #c8ccd2 58%); }
+.canal .fader.nivel .trilho i { left: calc(50% - 13px); width: 26px; height: 18px; bottom: var(--p); translate: 0 var(--p); background: linear-gradient(#f4f5f7 42%, #333 43% 57%, #c8ccd2 58%); }
 .canais { flex: 6; display: grid; grid-template-columns: repeat(6, 1fr); min-width: 0; }
-.canal { display: flex; flex-direction: column; align-items: center; gap: 13px; padding-top: 6px; border-right: 1px solid #ffffff22; min-width: 0; }
+.canal { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 6px; border-right: 1px solid #ffffff22; min-width: 0; }
 .canal b { border: 1px solid #ffffff66; border-radius: 3px; width: 80%; text-align: center; padding: 1px; }
-.knob { position: relative; width: 34px; height: 34px; border-radius: 50%; cursor: grab; touch-action: none; flex: none; background: radial-gradient(circle, #0000 0 60%, #000 62%), conic-gradient(from -135deg, #ffffff66 0 270deg, #0000 0); padding: 3px; }
-.knob i { display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, #0000 45%), var(--capa); box-shadow: 0 2px 4px #000c, inset 0 0 0 3px #0004; position: relative; }
-.knob i::after { content: ''; position: absolute; left: calc(50% - 1.5px); top: 2px; width: 3px; height: 42%; border-radius: 2px; background: var(--risco, #fff); }
-.knob.vermelho { --capa: #d8362c; }
-.knob.azul { --capa: #2b55c8; }
-.knob output { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; background: #fff; color: #000; border-radius: 4px; padding: 2px 5px; font-size: .65rem; white-space: nowrap; opacity: 0; pointer-events: none; z-index: 5; }
-.knob:active output, .knob:focus-visible output { opacity: 1; }
+/* ganho e EQ de cada canal em barras deitadas */
+.canal .fader.h.eq { display: flex; flex-direction: column; flex: none; position: relative; width: 100%; min-width: 0; gap: 0; font-size: inherit; --luz: #2433d6; --k: .15; --fase: 0; }
+.canal .fader.eq .trilho { width: calc(100% - 6px); height: 22px; touch-action: pan-y; }
+.canal .fader.eq .trilho::before { left: 0; right: 0; top: 9px; bottom: auto; width: auto; height: 4px; background: linear-gradient(90deg, #0000 calc(50% - 1px), #fff 0 calc(50% + 1px), #0000 0), var(--luz); }
+.canal .fader.eq .trilho i { width: 12px; height: 18px; top: 2px; bottom: auto; left: var(--p); translate: calc(-1 * var(--p)) 0; border: 1px solid #fff9; }
+.canal .fader.eq output { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; background: #fff; color: #000; border-radius: 4px; padding: 2px 5px; font-size: .65rem; opacity: 0; pointer-events: none; z-index: 5; }
+.canal .fader.eq:active output, .canal .fader.eq:focus-within output { opacity: 1; }
+.canal .fader.eq span { opacity: .75; white-space: nowrap; }
 .estado { display: flex; align-items: center; gap: 3px; }
 .estado span { display: flex; flex-direction: column; gap: 4px; }
 .mesa button.mudo { width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 4px; background: #2a2d33; border: 2px solid #000; box-shadow: 0 0 0 1px #777; }
@@ -115,7 +115,7 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .fader.principal .trilho::before { left: calc(70% - 3px); width: 6px; background: #111; }
 .fader.principal .trilho i { left: calc(70% - 13px); width: 26px; height: 38px; bottom: calc(var(--p) - var(--p) * .16); background: linear-gradient(#f4f5f7 45%, #333 46% 54%, #c8ccd2 55%); }
 .fader.principal em { position: absolute; left: 0; bottom: calc(var(--m) * (100% - 38px) + 13px); font-style: normal; }
-@media (min-width: 560px) { .mesa { font-size: .65rem; padding: 12px; } .knob { width: 44px; height: 44px; } .mesa button.conector { font-size: .65rem; } }
+@media (min-width: 560px) { .mesa { font-size: .65rem; padding: 12px; } .mesa button.conector { font-size: .65rem; } }
 
 /* visor e player na mesa */
 .player { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; }
@@ -129,19 +129,17 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .mesa[data-luz=arcoiris] { --aura: hsl(var(--giro) 100% 60%); }
 .mesa[data-luz=apagada] { box-shadow: 0 8px 24px #000a; }
 /* coluna de luz: apagado é azul escuro; aceso vai do violeta (baixo) ao rosa (alto) */
-.canal .knob { --luz: #2433d6; --k: .15; --fase: 0; }
-.canal .knob.aceso:nth-of-type(1) { --luz: #ff2fc4; --fase: 0; }
-.canal .knob.aceso:nth-of-type(2) { --luz: #e81be8; --fase: 30; }
-.canal .knob.aceso:nth-of-type(3) { --luz: #bb1cff; --fase: 60; }
-.canal .knob.aceso:nth-of-type(4) { --luz: #8f27ff; --fase: 90; }
-.canal .knob.aceso:nth-of-type(5) { --luz: #6a3cff; --fase: 120; }
-.canal .knob.aceso { --k: 1; }
-.mesa[data-luz=tema] .knob { --luz: var(--cor); }
-.mesa[data-luz=arcoiris] .knob { --luz: hsl(calc(var(--giro) + var(--fase)) 100% 58%); }
-.mesa:not([data-luz=apagada]) .knob i { background: radial-gradient(ellipse 45% 22% at 50% 80%, color-mix(in srgb, #fff calc(var(--k) * 90%), var(--luz)), #0000 100%), radial-gradient(circle, var(--luz) 45%, color-mix(in srgb, var(--luz) 45%, #000) 100%); box-shadow: 0 0 calc(var(--k) * 12px) calc(var(--k) * 2px) color-mix(in srgb, var(--luz) calc(var(--k) * 90%), transparent); filter: brightness(calc(.55 + var(--k) * .6)); }
-.mesa:not([data-luz=apagada]) .knob i::after { background: #fff; box-shadow: 0 0 3px #000; }
-.mesa:not([data-luz=apagada]) .knob.vermelho i::before { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: #e0312b; }
-.mesa .knob i::after { z-index: 1; }
+.canal .fader.eq { --luz: #2433d6; --k: .15; --fase: 0; }
+.canal .fader.eq.aceso:nth-of-type(1) { --luz: #ff2fc4; --fase: 0; }
+.canal .fader.eq.aceso:nth-of-type(2) { --luz: #e81be8; --fase: 30; }
+.canal .fader.eq.aceso:nth-of-type(3) { --luz: #bb1cff; --fase: 60; }
+.canal .fader.eq.aceso:nth-of-type(4) { --luz: #8f27ff; --fase: 90; }
+.canal .fader.eq.aceso:nth-of-type(5) { --luz: #6a3cff; --fase: 120; }
+.canal .fader.eq.aceso { --k: 1; }
+.mesa:not([data-luz=apagada]) .canal .fader.eq .trilho i { background: radial-gradient(circle, color-mix(in srgb, #fff calc(var(--k) * 90%), var(--luz)), var(--luz) 75%); box-shadow: 0 0 calc(var(--k) * 12px) calc(var(--k) * 2px) color-mix(in srgb, var(--luz) calc(var(--k) * 90%), transparent); filter: brightness(calc(.55 + var(--k) * .6)); }
+.mesa .canal .fader.eq.vermelho .trilho i { border-color: #e0312b; border-width: 2px; }
+.mesa[data-luz=tema] .canal .fader.eq { --luz: var(--cor); }
+.mesa[data-luz=arcoiris] .canal .fader.eq { --luz: hsl(calc(var(--giro) + var(--fase)) 100% 58%); }
 
 /* mesa branca */
 .mesa.branca { background: linear-gradient(#fdfdfe, #d9dce2); border-color: #c3c7cf; color: #15171b; }
