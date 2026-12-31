@@ -1,3 +1,5 @@
+import { gravarUltimaPasta, ultimaPasta } from '../storage/library';
+
 type Filho = Node | string | null | undefined | false;
 
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -27,7 +29,11 @@ export function avisar(texto: string) {
   temporizador = window.setTimeout(() => a.classList.remove('visivel'), 4000);
 }
 
-interface Pasta { values(): AsyncIterable<Pasta | { kind: 'file'; name: string; getFile(): Promise<File> }>; kind: 'directory'; name: string }
+type Permissao = (opcoes: { mode: 'read' }) => Promise<PermissionState>;
+interface Pasta {
+  values(): AsyncIterable<Pasta | { kind: 'file'; name: string; getFile(): Promise<File> }>; kind: 'directory'; name: string;
+  queryPermission?: Permissao; requestPermission?: Permissao;
+}
 type ComSeletor = { showDirectoryPicker?: () => Promise<Pasta> };
 
 /** Nem todo navegador de celular deixa escolher uma pasta. */
@@ -42,6 +48,15 @@ async function lerPasta(pasta: Pasta, caminho: string, achados: [string, File][]
   }
 }
 
+/** Só quem tem o seletor de pasta do sistema consegue guardar a pasta escolhida. */
+export const podeReabrirPasta = () => 'showDirectoryPicker' in window;
+
+async function musicasDa(pasta: Pasta) {
+  const achados: [string, File][] = [];
+  await lerPasta(pasta, '', achados);
+  return achados.sort(([a], [b]) => emOrdem(a, b)).map(([, f]) => f);
+}
+
 /**
  * Lê as músicas de uma pasta direto do aparelho. O seletor de pasta do sistema não fala em "upload";
  * onde ele não existe, sobra o campo de arquivo do navegador.
@@ -50,11 +65,28 @@ export async function escolherPasta(aceita: string): Promise<File[]> {
   const janela = window as unknown as ComSeletor;
   if (!janela.showDirectoryPicker) return escolherArquivo(aceita, true, true);
   try {
-    const achados: [string, File][] = [];
-    await lerPasta(await janela.showDirectoryPicker(), '', achados);
-    return achados.sort(([a], [b]) => emOrdem(a, b)).map(([, f]) => f);
+    const pasta = await janela.showDirectoryPicker();
+    void gravarUltimaPasta(pasta).catch(() => {});
+    return await musicasDa(pasta);
   } catch (e) {
     if ((e as Error).name !== 'AbortError') avisar('Não consegui abrir a pasta. Use "Abrir músicas" e marque todas.');
+    return [];
+  }
+}
+
+/** Lê de novo a última pasta. O navegador pode pedir um toque de confirmação. */
+export async function reabrirPasta(): Promise<File[]> {
+  try {
+    const pasta = await ultimaPasta<Pasta>();
+    if (!pasta) { avisar('Primeiro escolha a pasta em "Abrir pasta"'); return []; }
+    const ler = { mode: 'read' } as const;
+    if (await pasta.queryPermission?.(ler) !== 'granted' && await pasta.requestPermission?.(ler) !== 'granted') {
+      avisar('Sem permissão para ler a pasta');
+      return [];
+    }
+    return await musicasDa(pasta);
+  } catch {
+    avisar('Não achei a pasta. Escolha de novo em "Abrir pasta".');
     return [];
   }
 }

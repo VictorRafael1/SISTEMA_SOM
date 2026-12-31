@@ -38,3 +38,7 @@ export const apagarPlaylist = (id: string) => tx('playlists', 'readwrite', (s) =
 export const imagem = (nome: string) => tx<Blob | undefined>('imagens', 'readonly', (s) => s.get(nome));
 export const gravarImagem = (nome: string, b: Blob | null) =>
   tx<unknown>('imagens', 'readwrite', (s) => (b ? s.put(b, nome) : s.delete(nome)) as IDBRequest<unknown>);
+
+/** Última pasta aberta, para reabrir sem procurar de novo. Fica junto das imagens, numa loja de chave e valor. */
+export const ultimaPasta = <T>() => tx<T | undefined>('imagens', 'readonly', (s) => s.get('ultima-pasta'));
+export const gravarUltimaPasta = (pasta: unknown) => tx('imagens', 'readwrite', (s) => s.put(pasta, 'ultima-pasta'));

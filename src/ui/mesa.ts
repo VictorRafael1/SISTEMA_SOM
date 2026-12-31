@@ -2,7 +2,7 @@ import { EFEITOS, type Efeito } from '../audio/efeitos';
 import { CANAIS, motor, type ControlesCanal, type IdCanal, type Lado } from '../audio/engine';
 import { novoId } from '../storage/library';
 import { dados, salvar } from '../storage/settings';
-import { avisar, botao, cartao, el, escolherArquivo, escolherPasta, linha, podeEscolherPasta } from './dom';
+import { avisar, botao, cartao, el, escolherArquivo, escolherPasta, linha, podeEscolherPasta, podeReabrirPasta, reabrirPasta } from './dom';
 import { fader } from './fader';
 import { alternarOnline } from './online-mesa';
 import { ehMusica } from './musica-valida';
@@ -17,9 +17,9 @@ const SEGMENTOS = [-1, -6, -12, -18, -26, -36];
 /** Escala do fader principal: o ganho é v², então v = 10^(dB/40). */
 const ESCALA = [0, -5, -10, -20, -30, -40];
 
-async function abrirArquivo(lado: Lado, pasta = false) {
+async function abrirArquivo(lado: Lado, origem: 'musicas' | 'pasta' | 'ultima' = 'musicas') {
   void motor.iniciar();
-  const escolhidos = await (pasta ? escolherPasta('audio/*') : escolherArquivo('audio/*', true));
+  const escolhidos = await (origem === 'pasta' ? escolherPasta('audio/*') : origem === 'ultima' ? reabrirPasta() : escolherArquivo('audio/*', true));
   // uma pasta pode trazer capas e outros arquivos junto
   const teste = new Audio();
   const musicas = escolhidos.filter((a) => ehMusica(a.name, a.type, (tipo) => !!teste.canPlayType(tipo)));
@@ -167,7 +167,8 @@ function painelDeck(lado: Lado) {
 
   return cartao('Deck ' + lado, nome, posicao, relogio,
     linha(botao('⏮', () => deck.pular(-1)), tocar, botao('⏭', () => deck.pular(1)), repetir, botao('Abrir músicas', () => abrirArquivo(lado)),
-      podeEscolherPasta() ? botao('Abrir pasta', () => abrirArquivo(lado, true)) : null),
+      podeEscolherPasta() ? botao('Abrir pasta', () => abrirArquivo(lado, 'pasta')) : null,
+      podeReabrirPasta() ? botao('Reabrir pasta', () => abrirArquivo(lado, 'ultima')) : null),
     total, lista);
 }
 
