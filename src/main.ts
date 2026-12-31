@@ -8,7 +8,6 @@ import { iniciarLeds } from './ui/leds';
 import { telaMesa } from './ui/mesa';
 import { telaMusicas } from './ui/musicas';
 import { telaOnline } from './ui/online';
-import { telaRitmos } from './ui/ritmos';
 import { botao, el } from './ui/dom';
 
 const topo = document.getElementById('topo')!;
@@ -18,7 +17,6 @@ const equalizador = telaEqualizador();
 const telas: [string, string, HTMLElement][] = [
   ['🎚️', 'Mesa', telaMesa()],
   ['📊', 'EQ', equalizador.raiz],
-  ['🥁', 'Ritmos', telaRitmos()],
   ['🎵', 'Músicas', telaMusicas()],
   ['🌐', 'Online', telaOnline()],
   ['🧰', 'Testes', telaFerramentas()],

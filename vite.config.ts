@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { readdirSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 
 /** Gera o sw.js com a lista de arquivos do build, para o app abrir sem internet. */
@@ -8,7 +7,7 @@ function serviceWorker(): Plugin {
     name: 'sw',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const files = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', ...readdirSync('public/sons').map((f) => './sons/' + f), ...Object.keys(bundle).map((f) => './' + f)];
+      const files = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', ...Object.keys(bundle).map((f) => './' + f)];
       const version = createHash('sha1').update(files.join()).digest('hex').slice(0, 8);
       this.emitFile({
         type: 'asset',

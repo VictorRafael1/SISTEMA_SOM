@@ -1,5 +1,6 @@
 import { AntiMicrofonia } from './antimicrofonia';
 import urlLimitador from './limiter.worklet.ts?worker&url';
+import { EFEITOS, type Efeito } from './efeitos';
 import { Processador, dB } from './eq';
 import { buzinaCarreta, ruidoRosa, sirenePolicia } from './generators';
 import type { AjusteEq } from './presets';
@@ -108,6 +109,7 @@ export class Motor {
   usarAntiApito = true;
   aoCortarApito: () => void = () => {};
   private fonteSirene?: AudioBufferSourceNode;
+  private sonsEfeitos: Partial<Record<Efeito, AudioBuffer>> = {};
   private fluxoOnline?: MediaStream;
   private fonteOnline?: MediaStreamAudioSourceNode;
   aoMudarOnline: (() => void)[] = [];
@@ -222,9 +224,20 @@ export class Motor {
     buzinaCarreta(this.ctx!, this.canais!.buzina.entrada);
   }
 
-  /** Onde os ritmos entram: passam pelo EQ, limitador e Master. */
-  get entradaRitmo() { return this.barramento!; }
-  ritmoTocando = false;
+  /** Os efeitos saem pelo canal da buzina, que controla o volume e o EQ deles. */
+  async efeito(nome: Efeito) {
+    await this.iniciar();
+    const ctx = this.ctx!;
+    let buffer = this.sonsEfeitos[nome];
+    if (!buffer) {
+      const amostras = EFEITOS[nome](ctx.sampleRate);
+      buffer = this.sonsEfeitos[nome] = ctx.createBuffer(1, amostras.length, ctx.sampleRate);
+      buffer.getChannelData(0).set(amostras);
+    }
+    const fonte = new AudioBufferSourceNode(ctx, { buffer });
+    fonte.connect(new GainNode(ctx, { gain: 0.6 })).connect(this.canais!.buzina.entrada);
+    fonte.start();
+  }
 
   get onlineLigado() { return !!this.fluxoOnline; }
 
@@ -317,7 +330,7 @@ export class Motor {
   }
 
   get tocando() {
-    return this.ritmoTocando || !!this.fonteTeste || this.onlineLigado || this.sireneLigada || Object.values(this.decks).some((d) => !d.audio.paused);
+    return !!this.fonteTeste || this.onlineLigado || this.sireneLigada || Object.values(this.decks).some((d) => !d.audio.paused);
   }
 }
 

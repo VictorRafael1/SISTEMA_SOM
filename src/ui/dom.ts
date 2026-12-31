@@ -27,13 +27,42 @@ export function avisar(texto: string) {
   temporizador = window.setTimeout(() => a.classList.remove('visivel'), 4000);
 }
 
+interface Pasta { values(): AsyncIterable<Pasta | { kind: 'file'; name: string; getFile(): Promise<File> }>; kind: 'directory'; name: string }
+type ComSeletor = { showDirectoryPicker?: () => Promise<Pasta> };
+
 /** Nem todo navegador de celular deixa escolher uma pasta. */
-export const podeEscolherPasta = () => 'webkitdirectory' in document.createElement('input');
+export const podeEscolherPasta = () => 'showDirectoryPicker' in window || 'webkitdirectory' in document.createElement('input');
+
+const emOrdem = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { numeric: true });
+
+async function lerPasta(pasta: Pasta, caminho: string, achados: [string, File][]) {
+  for await (const item of pasta.values()) {
+    if (item.kind === 'directory') await lerPasta(item, caminho + item.name + '/', achados);
+    else achados.push([caminho + item.name, await item.getFile()]);
+  }
+}
+
+/**
+ * Lê as músicas de uma pasta direto do aparelho. O seletor de pasta do sistema não fala em "upload";
+ * onde ele não existe, sobra o campo de arquivo do navegador.
+ */
+export async function escolherPasta(aceita: string): Promise<File[]> {
+  const janela = window as unknown as ComSeletor;
+  if (!janela.showDirectoryPicker) return escolherArquivo(aceita, true, true);
+  try {
+    const achados: [string, File][] = [];
+    await lerPasta(await janela.showDirectoryPicker(), '', achados);
+    return achados.sort(([a], [b]) => emOrdem(a, b)).map(([, f]) => f);
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError') avisar('Não consegui abrir a pasta. Use "Abrir músicas" e marque todas.');
+    return [];
+  }
+}
 
 export function escolherArquivo(aceita: string, varios = false, pasta = false): Promise<File[]> {
   return new Promise((ok) => {
     const i = el('input', { type: 'file', accept: aceita, multiple: varios, webkitdirectory: pasta });
-    i.onchange = () => ok([...(i.files ?? [])]);
+    i.onchange = () => ok([...(i.files ?? [])].sort((a, b) => emOrdem(a.webkitRelativePath || a.name, b.webkitRelativePath || b.name)));
     i.click();
   });
 }

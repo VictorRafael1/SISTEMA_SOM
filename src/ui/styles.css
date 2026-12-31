@@ -76,6 +76,9 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .conector.rca i { background: radial-gradient(circle, #111 0 18%, #ddd 22% 30%, #d6322b 34% 66%, #aab0b8 70%); }
 .conector.ligado i { box-shadow: 0 0 0 2px var(--cor), 0 0 10px var(--cor); }
 .conector.ligado span { color: var(--cor); }
+.efeitos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 6px; }
+.mesa .efeitos button { min-width: 0; min-height: 34px; padding: 0 2px; border-radius: 6px; font-size: .65rem; font-weight: 700; text-transform: uppercase; background: #16181c; color: #fff; border: 1px solid #ffffff55; }
+.mesa .efeitos button:active { background: var(--cor); color: #000; }
 .mesa-corpo { display: flex; gap: 3px; }
 /* volume de cada canal em barra */
 .canal .fader.nivel { flex: none; width: 100%; min-width: 0; gap: 3px; font-size: inherit; }
@@ -156,37 +159,3 @@ iframe { width: 100%; border: 0; border-radius: 12px; }
 .fader.h.barra-mesa .trilho { height: 30px; touch-action: none; }
 .fader.h.barra-mesa .trilho::before { top: 11px; height: 8px; border-radius: 4px; background: #111; box-shadow: 0 0 0 1px #8886; }
 .fader.h.barra-mesa .trilho i { width: 14px; height: 26px; top: 2px; left: calc(var(--p) - var(--p) * .18); background: linear-gradient(90deg, #f4f5f7 44%, #333 45% 55%, #c8ccd2 56%); }
-
-/* ritmos */
-.grade { display: grid; gap: 6px; }
-.grade button { min-width: 0; padding: 8px 2px; }
-.grade.tres { grid-template-columns: repeat(3, 1fr); }
-.grade.quatro { grid-template-columns: repeat(4, 1fr); }
-.grade.seis { grid-template-columns: repeat(6, 1fr); }
-.pads button { min-height: 64px; font-size: .78rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.pads button:active { background: var(--cor); color: #000; }
-.tempos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.tempos i { height: 10px; border-radius: 5px; background: var(--cor); opacity: .15; }
-.tempos i.acesa { opacity: 1; box-shadow: 0 0 8px var(--cor); }
-
-.painel-loop { display: flex; flex-direction: column; gap: 10px; }
-.painel-loop:empty { display: none; }
-.trecho label { flex: 1; min-width: 0; }
-.trecho { align-items: flex-end; flex-wrap: nowrap; }
-
-/* modo palco */
-.palco { position: fixed; inset: 0; z-index: 15; overflow-y: auto; background: var(--fundo); padding: calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
-.palco > * { flex: none; width: 100%; max-width: 900px; margin: 0 auto; }
-.topo-palco { justify-content: space-between; }
-.palco .grade button.grande { font-size: 1rem; min-height: 56px; }
-.palco .pads button { min-height: 48px; }
-.teclado { display: flex; height: 190px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin-top: auto; }
-.teclado .coluna { flex: 1; position: relative; min-width: 0; }
-.teclado button { position: absolute; min-height: 0; padding: 0; border-radius: 0 0 6px 6px; touch-action: none; }
-.teclado button.branca { inset: 0 1px; width: calc(100% - 2px); background: #f4f5f7; border: 1px solid #888; }
-.teclado button.preta { top: 0; right: -32%; width: 64%; height: 60%; background: #16181c; border: 1px solid #000; z-index: 1; }
-.teclado button:active { transform: none; }
-.teclado button.apertada { background: var(--cor); }
-@media (orientation: landscape) and (max-height: 600px) { .teclado { height: 150px; } .palco .grade button.grande { min-height: 42px; } }
-
-.virada-arquivo > div { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }

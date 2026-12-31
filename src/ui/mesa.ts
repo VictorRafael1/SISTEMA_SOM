@@ -1,7 +1,8 @@
+import { EFEITOS, type Efeito } from '../audio/efeitos';
 import { CANAIS, motor, type ControlesCanal, type IdCanal, type Lado } from '../audio/engine';
 import { novoId } from '../storage/library';
 import { dados, salvar } from '../storage/settings';
-import { avisar, botao, cartao, el, escolherArquivo, linha, podeEscolherPasta } from './dom';
+import { avisar, botao, cartao, el, escolherArquivo, escolherPasta, linha, podeEscolherPasta } from './dom';
 import { fader } from './fader';
 import { alternarOnline } from './online-mesa';
 import { criarPulso } from './pulso';
@@ -17,11 +18,10 @@ const ESCALA = [0, -5, -10, -20, -30, -40];
 
 async function abrirArquivo(lado: Lado, pasta = false) {
   void motor.iniciar();
-  const escolhidos = await escolherArquivo('audio/*', true, pasta);
+  const escolhidos = await (pasta ? escolherPasta('audio/*') : escolherArquivo('audio/*', true));
   // uma pasta pode trazer capas e outros arquivos junto
   const musicas = escolhidos.filter((a) => a.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|opus|flac|aac)$/i.test(a.name));
   if (!musicas.length) return escolhidos.length ? avisar('Não achei músicas nessa escolha') : undefined;
-  musicas.sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, 'pt-BR', { numeric: true }));
   motor.decks[lado].carregar(musicas.map((a) => ({ id: novoId(), nome: a.name, blob: a })));
   if (musicas.length > 1) avisar(`${musicas.length} músicas no deck ${lado}`);
 }
@@ -188,6 +188,8 @@ export function telaMesa() {
   const mesa = el('div', { className: 'mesa' },
     el('div', { className: 'mesa-topo' }, marca, el('span', {}, energia, 'POWER')),
     el('div', { className: 'conectores' }, ...entradas()),
+    el('div', { className: 'efeitos', role: 'group', ariaLabel: 'Efeitos DJ' },
+      ...(Object.keys(EFEITOS) as Efeito[]).map((nome) => botao(nome, () => motor.efeito(nome)))),
     el('div', { className: 'mesa-corpo' },
       el('div', { className: 'canais' }, ...canais.map((c) => c.raiz)),
       el('div', { className: 'geral' },
@@ -197,7 +199,7 @@ export function telaMesa() {
         el('div', { className: 'saida' }, el('div', {}, medidor, el('small', {}, 'L  R'), el('span', { className: 'lim' }, limitando, 'LIMIT')), master.raiz))));
 
   const raiz = el('div', {}, mesa,
-    el('p', { className: 'nota' }, 'Toque num conector para acionar a entrada. Arraste as barras de cima para os lados e as de volume para cima ou para baixo; dois toques voltam ao padrão.'),
+    el('p', { className: 'nota' }, 'Toque num conector para acionar a entrada. O volume dos efeitos fica no canal 5 (CARRETA). Arraste as barras de cima para os lados e as de volume para cima ou para baixo; dois toques voltam ao padrão.'),
     painelMicrofone(),
     el('div', { className: 'decks' }, painelDeck('A'), painelDeck('B')));
 
