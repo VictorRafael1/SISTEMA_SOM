@@ -112,11 +112,12 @@ describe('anti-microfonia', () => {
 
 describe('efeitos de DJ', () => {
   it.each(Object.entries(EFEITOS))('%s soa, não estoura e não estala nas pontas', (_nome, fazer) => {
-    const d = fazer(22050);
-    let pico = 0;
-    for (const v of d) pico = Math.max(pico, Math.abs(v));
-    expect(pico).toBeGreaterThan(0.2);
-    expect(pico).toBeLessThanOrEqual(1);
-    expect([d[0], d[d.length - 1]].map(Math.abs)).toEqual([0, 0]);
+    for (const d of fazer(22050)) {
+      let pico = 0;
+      for (const v of d) pico = Math.max(pico, Math.abs(v));
+      expect(pico).toBeGreaterThan(0.5);
+      expect(pico).toBeLessThanOrEqual(1);
+      expect([d[0], d[d.length - 1]].map(Math.abs)).toEqual([0, 0]);
+    }
   });
 });

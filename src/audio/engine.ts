@@ -230,12 +230,12 @@ export class Motor {
     const ctx = this.ctx!;
     let buffer = this.sonsEfeitos[nome];
     if (!buffer) {
-      const amostras = EFEITOS[nome](ctx.sampleRate);
-      buffer = this.sonsEfeitos[nome] = ctx.createBuffer(1, amostras.length, ctx.sampleRate);
-      buffer.getChannelData(0).set(amostras);
+      const lados = EFEITOS[nome](ctx.sampleRate);
+      buffer = this.sonsEfeitos[nome] = ctx.createBuffer(2, lados[0].length, ctx.sampleRate);
+      lados.forEach((d, i) => buffer!.getChannelData(i).set(d));
     }
     const fonte = new AudioBufferSourceNode(ctx, { buffer });
-    fonte.connect(new GainNode(ctx, { gain: 0.6 })).connect(this.canais!.buzina.entrada);
+    fonte.connect(new GainNode(ctx, { gain: 0.95 })).connect(this.canais!.buzina.entrada);
     fonte.start();
   }
 
