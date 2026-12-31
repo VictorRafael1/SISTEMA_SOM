@@ -24,6 +24,11 @@ export const podeCapturar = () =>
 export interface ControlesCanal { ganho: number; agudo: number; medioAgudo: number; medioGrave: number; grave: number; volume: number; mudo: boolean; }
 export const canalPadrao = (): ControlesCanal => ({ ganho: 0, agudo: 0, medioAgudo: 0, medioGrave: 0, grave: 0, volume: 0.8, mudo: false });
 
+/** Efeitos que usam um arquivo de public/sons no lugar do som calculado. */
+const GRAVADOS: Partial<Record<Efeito, string>> = { Corneta: 'corneta', Explosão: 'explosao', Grave: 'grave', Fogos: 'fogos', Contagem: 'contagem' };
+/** Gravações longas: apertar de novo enquanto soam faz parar. */
+const PARAM_NO_SEGUNDO_TOQUE: Efeito[] = ['Corneta', 'Fogos', 'Contagem'];
+
 class Canal {
   readonly entrada: GainNode;
   readonly saida: GainNode;
@@ -116,6 +121,11 @@ export class Motor {
   aoCortarApito: () => void = () => {};
   private fonteSirene?: AudioBufferSourceNode;
   private sonsEfeitos: Partial<Record<Efeito, AudioBuffer>> = {};
+  private longos: Partial<Record<Efeito, AudioBufferSourceNode>> = {};
+  private somSirene?: Promise<AudioBuffer>;
+  private querSirene = false;
+  private somBuzina?: Promise<AudioBuffer | undefined>;
+  private fonteBuzina?: AudioBufferSourceNode;
   private fluxoOnline?: MediaStream;
   private fonteOnline?: MediaStreamAudioSourceNode;
   aoMudarOnline: (() => void)[] = [];
@@ -215,34 +225,73 @@ export class Motor {
   get sireneLigada() { return !!this.fonteSirene; }
 
   async sirene(ligar: boolean) {
+    this.querSirene = ligar;
     await this.iniciar();
+    const buffer = ligar ? await (this.somSirene ??= this.gravacao('sirene').then((b) => b ?? sirenePolicia(this.ctx!).buffer!)) : undefined;
     this.fonteSirene?.stop();
     this.fonteSirene = undefined;
-    if (!ligar) return;
-    const fonte = sirenePolicia(this.ctx!);
-    fonte.connect(new GainNode(this.ctx!, { gain: 0.3 })).connect(this.canais!.sirene.entrada);
+    // pode ter sido desligada enquanto o som carregava
+    if (!buffer || !this.querSirene) return;
+    const fonte = new AudioBufferSourceNode(this.ctx!, { buffer, loop: true });
+    fonte.connect(new GainNode(this.ctx!, { gain: 0.6 })).connect(this.canais!.sirene.entrada);
     fonte.start();
     this.fonteSirene = fonte;
   }
 
+  /** Som gravado que vem com o app; sem o arquivo, quem chama usa o som calculado. */
+  private async gravacao(nome: string): Promise<AudioBuffer | undefined> {
+    try {
+      const r = await fetch(`./sons/${nome}.m4a`);
+      return r.ok ? await this.ctx!.decodeAudioData(await r.arrayBuffer()) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   async buzina() {
     await this.iniciar();
-    buzinaCarreta(this.ctx!, this.canais!.buzina.entrada);
+    // apertar de novo enquanto soa faz parar
+    if (this.fonteBuzina) {
+      this.fonteBuzina.stop();
+      this.fonteBuzina = undefined;
+      return;
+    }
+    const buffer = await (this.somBuzina ??= this.gravacao('carreta'));
+    if (!buffer) return void buzinaCarreta(this.ctx!, this.canais!.buzina.entrada);
+    const fonte = (this.fonteBuzina = new AudioBufferSourceNode(this.ctx!, { buffer }));
+    fonte.connect(new GainNode(this.ctx!, { gain: 0.8 })).connect(this.canais!.buzina.entrada);
+    fonte.onended = () => { if (this.fonteBuzina === fonte) this.fonteBuzina = undefined; };
+    fonte.start();
   }
 
   /** Os efeitos saem pelo canal da buzina, que controla o volume e o EQ deles. */
   async efeito(nome: Efeito) {
     await this.iniciar();
     const ctx = this.ctx!;
-    let buffer = this.sonsEfeitos[nome];
-    if (!buffer) {
-      const lados = EFEITOS[nome](ctx.sampleRate);
-      buffer = this.sonsEfeitos[nome] = ctx.createBuffer(2, lados[0].length, ctx.sampleRate);
-      lados.forEach((d, i) => buffer!.getChannelData(i).set(d));
+    const soando = this.longos[nome];
+    if (soando) {
+      soando.stop();
+      delete this.longos[nome];
+      return;
     }
+    const buffer = (this.sonsEfeitos[nome] ??= await this.criarEfeito(nome));
     const fonte = new AudioBufferSourceNode(ctx, { buffer });
     fonte.connect(new GainNode(ctx, { gain: 0.95 })).connect(this.canais!.buzina.entrada);
     fonte.start();
+    if (!PARAM_NO_SEGUNDO_TOQUE.includes(nome)) return;
+    this.longos[nome] = fonte;
+    fonte.onended = () => { if (this.longos[nome] === fonte) delete this.longos[nome]; };
+  }
+
+  private async criarEfeito(nome: Efeito): Promise<AudioBuffer> {
+    const ctx = this.ctx!;
+    const arquivo = GRAVADOS[nome];
+    const gravado = arquivo ? await this.gravacao(arquivo) : undefined;
+    if (gravado) return gravado;
+    const lados = EFEITOS[nome](ctx.sampleRate);
+    const buffer = ctx.createBuffer(2, lados[0].length, ctx.sampleRate);
+    lados.forEach((d, i) => buffer.getChannelData(i).set(d));
+    return buffer;
   }
 
   get onlineLigado() { return !!this.fluxoOnline; }

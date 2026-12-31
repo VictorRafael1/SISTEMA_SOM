@@ -7,7 +7,7 @@ function serviceWorker(): Plugin {
     name: 'sw',
     apply: 'build',
     generateBundle(_options, bundle) {
-      const files = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', ...Object.keys(bundle).map((f) => './' + f)];
+      const files = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './sons/corneta.m4a', './sons/sirene.m4a', './sons/explosao.m4a', './sons/grave.m4a', './sons/carreta.m4a', './sons/fogos.m4a', './sons/contagem.m4a', ...Object.keys(bundle).map((f) => './' + f)];
       const version = createHash('sha1').update(files.join()).digest('hex').slice(0, 8);
       this.emitFile({
         type: 'asset',

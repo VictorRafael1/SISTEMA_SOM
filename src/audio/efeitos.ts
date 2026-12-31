@@ -199,39 +199,25 @@ export const EFEITOS = {
     });
     return finalizar(taxa, seco, { cauda: 1.2, sala: 0.3 });
   },
-  /** Apito de samba, com a bolinha tremendo e o sopro. */
-  Apito(taxa: number) {
-    const a = seno(taxa), b = seno(taxa), sopro = ruido(13), banda = filtro(taxa, 5);
-    const toques = [[0, 0.13], [0.18, 0.13], [0.36, 0.07], [0.47, 0.07], [0.58, 0.65]];
-    const seco = mono(taxa, 1.3, (t) => {
-      const bolinha = Math.sin(TAU * 38 * t);
-      const hz = 2300 + 220 * bolinha;
-      const som = a(hz) * 0.7 + b(hz * 1.34) * 0.35 + banda(sopro(), hz).faixa * 0.5;
-      return saturar(som * (0.75 + 0.25 * bolinha), 2) * toques.reduce((s, [ini, dura]) => s + porta(t, ini, dura, 0.008, 0.02), 0);
-    });
-    return finalizar(taxa, seco, { cauda: 0.9, sala: 0.3 });
+  /** Dez bipes, um por segundo, o último mais agudo. Só toca se a gravação faltar. */
+  Contagem(taxa: number) {
+    const tom = seno(taxa);
+    const seco = mono(taxa, 10, (t) => tom(t < 9 ? 880 : 1760) * 0.8 * porta(t % 1, 0, t < 9 ? 0.15 : 0.7));
+    return finalizar(taxa, seco, { cauda: 0.3, sala: 0.1 });
   },
-  /** Plateia: muitas palmas, o coro gritando e assobios. */
-  Aplausos(taxa: number) {
-    const duracao = 3.6;
-    const palmas = new Float32Array(Math.round(taxa * duracao));
-    const sorteio = ruido(5);
-    const entre = () => (sorteio() + 1) / 2;
-    const tamanho = Math.round(taxa * 0.035);
-    for (let n = 0; n < 1600; n++) {
-      const ini = Math.floor(entre() * (palmas.length - tamanho));
-      const forca = 0.06 + 0.16 * entre(), mao = filtro(taxa, 1.6), tom = 900 + 2200 * entre();
-      for (let i = 0; i < tamanho; i++) palmas[ini + i] += mao(sorteio(), tom).faixa * forca * Math.exp((-i / taxa) * 170);
-    }
-    const vozes = [filtro(taxa, 3), filtro(taxa, 3)], assobio = seno(taxa);
-    const seco = mono(taxa, duracao, (t) => {
+  /** Estouros com o chiado das faíscas. Só toca se a gravação faltar. */
+  Fogos(taxa: number) {
+    const sorteio = ruido(5), grave = filtro(taxa), faisca = filtro(taxa);
+    const estouros = [0, 0.7, 1.1, 1.9, 2.4];
+    const seco = mono(taxa, 3.4, (t) => {
       const r = sorteio();
-      const coro = (vozes[0](r, 700 + 90 * Math.sin(TAU * 0.9 * t)).faixa + vozes[1](r, 1250 + 160 * Math.sin(TAU * 1.3 * t)).faixa) * 0.16;
-      const fiu = assobio(1900 + 900 * Math.sin(Math.PI * Math.min(1, Math.max(0, t - 0.7) / 0.5)))
-        * (porta(t, 0.7, 0.5, 0.05, 0.1) + porta(t, 2, 0.35, 0.05, 0.1)) * 0.18;
-      return (palmas[Math.floor(t * taxa)] + coro + fiu) * Math.min(1, t / 0.25, (duracao - t) / 1.1);
+      return saturar(estouros.reduce((soma, ini) => {
+        const d = t - ini;
+        if (d < 0) return soma;
+        return soma + grave(r, 900).grave * Math.exp(-d * 7) + faisca(r, 5000).agudo * Math.exp(-d * 3) * (r > 0.6 ? 0.5 : 0.05);
+      }, 0), 2);
     });
-    return finalizar(taxa, seco, { cauda: 0.9, sala: 0.35 });
+    return finalizar(taxa, seco, { cauda: 1.2, sala: 0.35 });
   },
 } satisfies Record<string, (taxa: number) => Som>;
 
