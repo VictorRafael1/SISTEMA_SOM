@@ -73,6 +73,13 @@ export class Deck {
     this.abrir(indice);
   }
 
+  /** Toca a música escolhida na lista carregada. */
+  tocar(i: number) {
+    if (!this.fila[i]) return;
+    this.abrir(i);
+    void this.audio.play().catch(() => this.aoMudar());
+  }
+
   private abrir(i: number) {
     const faixa = this.fila[i];
     if (!faixa) return;
@@ -86,8 +93,7 @@ export class Deck {
   pular(passo: number) {
     const i = this.indice + passo;
     if (!this.fila[i]) return this.aoMudar();
-    this.abrir(i);
-    void this.audio.play().catch(() => this.aoMudar());
+    this.tocar(i);
   }
 }
 

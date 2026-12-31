@@ -129,7 +129,32 @@ function painelDeck(lado: Lado) {
     repetir.classList.toggle('ativo', deck.audio.loop);
   });
 
+  const total = el('small');
+  const lista = el('ol', { className: 'fila', ariaLabel: 'Músicas do deck ' + lado });
+  let mostrada: unknown;
+  let atual = -1;
+  const mostrarLista = () => {
+    if (mostrada !== deck.fila) {
+      mostrada = deck.fila;
+      atual = -1;
+      total.textContent = deck.fila.length ? `${deck.fila.length} ${deck.fila.length > 1 ? 'músicas' : 'música'} na lista` : '';
+      lista.replaceChildren(...deck.fila.map((m, i) => el('li', {}, botao(`${i + 1}. ${m.nome}`, async () => {
+        await motor.iniciar();
+        deck.tocar(i);
+      }))));
+    }
+    if (atual === deck.indice) return;
+    lista.children[atual]?.firstElementChild?.removeAttribute('aria-current');
+    atual = deck.indice;
+    const item = lista.children[atual] as HTMLElement | undefined;
+    if (!item) return;
+    item.firstElementChild!.setAttribute('aria-current', 'true');
+    // rola só a lista, sem mexer na página
+    lista.scrollTop = item.offsetTop - lista.clientHeight / 2 + item.clientHeight / 2;
+  };
+
   deck.aoMudar = () => {
+    mostrarLista();
     nome.textContent = deck.nome || 'Nenhuma música';
     tocar.textContent = deck.audio.paused ? '▶' : '⏸';
     if (deck.audio.error && deck.nome) avisar('Formato não suportado: ' + deck.nome);
@@ -142,7 +167,8 @@ function painelDeck(lado: Lado) {
 
   return cartao('Deck ' + lado, nome, posicao, relogio,
     linha(botao('⏮', () => deck.pular(-1)), tocar, botao('⏭', () => deck.pular(1)), repetir, botao('Abrir músicas', () => abrirArquivo(lado)),
-      podeEscolherPasta() ? botao('Abrir pasta', () => abrirArquivo(lado, true)) : null));
+      podeEscolherPasta() ? botao('Abrir pasta', () => abrirArquivo(lado, true)) : null),
+    total, lista);
 }
 
 export function telaMesa() {
