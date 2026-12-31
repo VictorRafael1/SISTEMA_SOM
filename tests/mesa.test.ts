@@ -1,6 +1,7 @@
 import { acharMicrofonia } from '../src/audio/antimicrofonia';
 import { describe, expect, it } from 'vitest';
 import { EFEITOS } from '../src/audio/efeitos';
+import { ehMusica } from '../src/ui/musica-valida';
 import { Limitador } from '../src/audio/limiter-core';
 import { BANDAS, PRESETS, curva, normalizar } from '../src/audio/presets';
 import { criarPulso } from '../src/ui/pulso';
@@ -119,5 +120,14 @@ describe('efeitos de DJ', () => {
       expect(pico).toBeLessThanOrEqual(1);
       expect([d[0], d[d.length - 1]].map(Math.abs)).toEqual([0, 0]);
     }
+  });
+});
+
+describe('arquivos da pasta', () => {
+  const toca = (tipo: string) => tipo !== 'audio/x-ms-wma';
+  it('fica só com o que dá para tocar', () => {
+    expect(ehMusica('forró.MP3', '', toca)).toBe(true);
+    expect(ehMusica('faixa.weba', 'audio/webm', toca)).toBe(true);
+    for (const [nome, tipo] of [['._forró.mp3', 'audio/mpeg'], ['antiga.wma', 'audio/x-ms-wma'], ['capa.jpg', 'image/jpeg']]) expect(ehMusica(nome, tipo, toca)).toBe(false);
   });
 });

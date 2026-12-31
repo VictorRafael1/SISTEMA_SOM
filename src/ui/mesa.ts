@@ -5,6 +5,7 @@ import { dados, salvar } from '../storage/settings';
 import { avisar, botao, cartao, el, escolherArquivo, escolherPasta, linha, podeEscolherPasta } from './dom';
 import { fader } from './fader';
 import { alternarOnline } from './online-mesa';
+import { ehMusica } from './musica-valida';
 import { criarPulso } from './pulso';
 
 const tempo = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00');
@@ -20,7 +21,8 @@ async function abrirArquivo(lado: Lado, pasta = false) {
   void motor.iniciar();
   const escolhidos = await (pasta ? escolherPasta('audio/*') : escolherArquivo('audio/*', true));
   // uma pasta pode trazer capas e outros arquivos junto
-  const musicas = escolhidos.filter((a) => a.type.startsWith('audio/') || /\.(mp3|m4a|wav|ogg|opus|flac|aac)$/i.test(a.name));
+  const teste = new Audio();
+  const musicas = escolhidos.filter((a) => ehMusica(a.name, a.type, (tipo) => !!teste.canPlayType(tipo)));
   if (!musicas.length) return escolhidos.length ? avisar('Não achei músicas nessa escolha') : undefined;
   motor.decks[lado].carregar(musicas.map((a) => ({ id: novoId(), nome: a.name, blob: a })));
   if (musicas.length > 1) avisar(`${musicas.length} músicas no deck ${lado}`);
