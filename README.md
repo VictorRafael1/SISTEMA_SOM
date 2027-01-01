@@ -6,7 +6,7 @@ App web instalável para celular e tablet, para tocar e equalizar o som do pared
 
 | Tela | O que faz |
 |---|---|
-| Mesa | Mesa analógica de 6 canais (mic, decks A e B, sirene de polícia, buzina de carreta, plataformas online), 8 efeitos de DJ: ganho, 4 faixas de EQ, mute, LEDs, A ⟷ B, grave e fader principal |
+| Mesa | Mesa analógica de 6 canais (mic, decks A e B, sirene de polícia, buzina de carreta, plataformas online): ganho, 4 faixas de EQ, mute, LEDs, A ⟷ B, grave, fader principal, efeitos de DJ e dois decks |
 | EQ | 31 bandas, presets, corte subsônico, passa-baixa, cortes e níveis das vias, modo dividido, limitador |
 | Músicas | Importar, pastas, playlists, favoritas, busca, enviar para o deck A ou B |
 | Online | YouTube, YouTube Music, Spotify, Deezer e SoundCloud, com links salvos |
@@ -16,6 +16,37 @@ App web instalável para celular e tablet, para tocar e equalizar o som do pared
 | Dicas | Ligação, ajuste de ganho, faixas das vias, energia e segurança |
 
 Em **Visual > Mesa de som** dá para escolher a mesa branca ou preta e a luz dos botões.
+
+## Decks A e B
+
+- **Abrir músicas:** escolha um ou vários arquivos.
+- **Abrir pasta:** toca as músicas da pasta e das subpastas direto do aparelho, sem enviar nada.
+  Arquivos ocultos (como os `._` que o Mac grava no pendrive) e formatos que o aparelho não toca ficam de fora.
+- **Reabrir pasta:** carrega de novo a última pasta, sem passar pelo seletor. O navegador pode pedir
+  uma confirmação; se oferecer "Permitir em todas as visitas", escolha essa.
+- **Lista:** mostra o que foi carregado, destaca a música atual e toca a que você tocar com o dedo.
+
+**Reabrir pasta** só aparece em navegadores com o seletor de pasta do sistema (endereço em HTTPS).
+A lista dos decks não fica salva: depois de fechar o app, reabra a pasta.
+
+## Efeitos e buzinas
+
+| Botão | Som | Segundo toque |
+|---|---|---|
+| Polícia (conector) | gravação, em repetição | desliga |
+| Carreta (conector) | gravação | para |
+| Corneta | gravação | para |
+| Contagem | gravação de contagem regressiva | para |
+| Fogos | gravação de fogos de artifício | para |
+| Explosão, Grave | gravação | toca de novo |
+| Scratch, Laser, Subida | calculados pelo app | toca de novo |
+
+O volume, o EQ e o mute dos efeitos ficam no canal 5 (**Carreta**). Comece com o volume baixo,
+principalmente no **Grave**, que é forte e contínuo.
+
+Os arquivos gravados ficam em `public/sons/` e funcionam sem internet. Para trocar um som, substitua
+o arquivo mantendo o nome e gere o build de novo. Como o repositório e o app são públicos, use
+apenas sons que você tenha direito de distribuir.
 
 ## Primeiro uso
 
@@ -67,7 +98,7 @@ Depois de aberto uma vez, o app funciona sem internet (menos as plataformas onli
 ## Seus dados
 
 Tudo fica só no aparelho; nada é enviado ao servidor. Em **Visual > Backup** dá para exportar e
-importar presets, ajustes, cores e links. **Músicas e imagens não entram no backup**: guarde os
+importar presets, ajustes, cores e links. **Músicas, imagens e a pasta lembrada não entram no backup**: guarde os
 arquivos originais. Apagar os dados do navegador apaga a biblioteca.
 
 ## Busca do YouTube dentro do app (opcional)
@@ -91,9 +122,9 @@ Sem a chave, os botões de busca abrem o site de cada plataforma.
 
 ## Estrutura do projeto
 
-    src/audio/     mesa, equalizador, vias, limitador, analisador
+    src/audio/     mesa, efeitos, equalizador, vias, limitador, analisador
     src/storage/   músicas, ajustes e backup
     src/online/    reconhecimento dos links
     src/ui/        telas e estilo
     tests/         testes automáticos
-    public/        ícones e manifesto
+    public/        ícones, manifesto e sons dos botões
